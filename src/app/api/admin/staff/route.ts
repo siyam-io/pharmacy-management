@@ -1,0 +1,48 @@
+import { NextResponse } from "next/server";
+import { Role } from "@prisma/client";
+import { requireRole } from "@/lib/auth";
+import { staffCreateSchema } from "@/lib/validations/auth";
+import {
+  createStaff,
+  listStaff,
+  StaffServiceError,
+} from "@/services/staff.service";
+
+export async function GET() {
+  const auth = await requireRole([Role.ADMIN]);
+  if (auth.error) return auth.error;
+
+  const staff = await listStaff();
+  return NextResponse.json({ staff });
+}
+
+export async function POST(request: Request) {
+  const auth = await requireRole([Role.ADMIN]);
+  if (auth.error) return auth.error;
+
+  try {
+    const body: unknown = await request.json();
+    const parsed = staffCreateSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Invalid staff data" },
+        { status: 400 }
+      );
+    }
+
+    const member = await createStaff(parsed.data);
+    return NextResponse.json({ staff: member }, { status: 201 });
+  } catch (error) {
+    if (error instanceof StaffServiceError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode }
+      );
+    }
+    return NextResponse.json(
+      { error: "Failed to create staff member" },
+      { status: 500 }
+    );
+  }
+}

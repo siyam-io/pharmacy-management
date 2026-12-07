@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { OrderStatus, PaymentStatus, Role, SaleSource } from "@prisma/client";
+import { requireRole } from "@/lib/auth";
+import { ServiceError } from "@/lib/errors";
+import { posSaleSchema } from "@/lib/validations/sale";
+import { createPosSale, listSales } from "@/services/sale.service";
+
+export async function GET(request: Request) {
+  const auth = await requireRole([Role.ADMIN, Role.PHARMACIST, Role.STAFF]);
+  if (auth.error) return auth.error;
+
+  const { searchParams } = new URL(request.url);
+  const data = await listSales({
+    search: searchParams.get("search") ?? undefined,
+    source: (searchParams.get("source") as SaleSource | null) ?? undefined,
+    paymentStatus: (searchParams.get("paymentStatus") as PaymentStatus | null) ?? undefined,
+    orderStatus: (searchParams.get("orderStatus") as OrderStatus | null) ?? undefined,
+    page: Number(searchParams.get("page") ?? 1),
+    pageSize: Number(searchParams.get("pageSize") ?? 12),
+  });
+
+  return NextResponse.json(data);
+}
+
+export async function POST(request: Request) {
+  const auth = await requireRole([Role.ADMIN, Role.PHARMACIST, Role.STAFF]);
+  if (auth.error) return auth.error;
+
+  try {
+    const body: unknown = await request.json();
+    const parsed = posSaleSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Invalid POS sale data" },
+        { status: 400 }
+      );
+    }
+
+    const sale = await createPosSale(parsed.data, auth.user.id);
+    return NextResponse.json({ sale }, { status: 201 });
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      return NextResponse.json({ error: error.message }, { status: error.statusCode });
+    }
+    return NextResponse.json({ error: "Failed to complete sale" }, { status: 500 });
+  }
+}
