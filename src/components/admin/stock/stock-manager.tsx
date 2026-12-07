@@ -4,11 +4,10 @@ import * as React from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
+import { BatchEditModal } from "@/components/admin/stock/batch-edit-modal";
 import { BatchFormModal } from "@/components/admin/stock/batch-form-modal";
 import { BatchTable } from "@/components/admin/stock/batch-table";
 import type { BatchFilter } from "@/services/batch.service";
@@ -34,8 +33,7 @@ export function StockManager({ initialData, medicines, suppliers }: StockManager
   const [search, setSearch] = React.useState("");
   const [status, setStatus] = React.useState<BatchFilter>("all");
   const [addOpen, setAddOpen] = React.useState(false);
-  const [adjusting, setAdjusting] = React.useState<BatchDTO | null>(null);
-  const [adjustQty, setAdjustQty] = React.useState(0);
+  const [editing, setEditing] = React.useState<BatchDTO | null>(null);
 
   const loadBatches = React.useCallback(
     async (q: string, st: BatchFilter, p: number) => {
@@ -50,21 +48,28 @@ export function StockManager({ initialData, medicines, suppliers }: StockManager
     [initialData.limit]
   );
 
-  const handleSaveAdjustment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!adjusting) return;
-    const res = await fetch(`/api/admin/batches/${adjusting.id}`, {
+  const handleQuickAdjust = async (batch: BatchDTO, delta: number) => {
+    const nextQty = Math.max(0, batch.quantity + delta);
+    const res = await fetch(`/api/admin/batches/${batch.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quantity: adjustQty }),
+      body: JSON.stringify({ quantity: nextQty }),
     });
-    const body = (await res.json()) as { error?: string };
     if (!res.ok) {
-      toast.error(body.error ?? "Failed to adjust quantity");
+      toast.error("Failed to adjust quantity");
       return;
     }
-    toast.success("Batch quantity updated");
-    setAdjusting(null);
+    await loadBatches(search, status, data.page);
+  };
+
+  const handleDelete = async (batch: BatchDTO) => {
+    const res = await fetch(`/api/admin/batches/${batch.id}`, { method: "DELETE" });
+    const body = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      toast.error(body.error ?? "Failed to delete batch");
+      return;
+    }
+    toast.success("Batch deleted");
     await loadBatches(search, status, data.page);
   };
 
@@ -81,59 +86,21 @@ export function StockManager({ initialData, medicines, suppliers }: StockManager
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchInput
-          value={search}
-          onChange={(val) => { setSearch(val); void loadBatches(val, status, 1); }}
-          placeholder="Search batch #, medicine, or supplier..."
-        />
+        <SearchInput value={search} onChange={(val) => { setSearch(val); void loadBatches(val, status, 1); }} placeholder="Search batch #, medicine, or supplier..." />
         <div className="flex flex-wrap gap-1.5">
           {FILTERS.map((f) => (
-            <Button
-              key={f.value}
-              variant={status === f.value ? "primary" : "outline"}
-              size="sm"
-              onClick={() => { setStatus(f.value); void loadBatches(search, f.value, 1); }}
-            >
+            <Button key={f.value} variant={status === f.value ? "primary" : "outline"} size="sm" onClick={() => { setStatus(f.value); void loadBatches(search, f.value, 1); }}>
               {f.label}
             </Button>
           ))}
         </div>
       </div>
 
-      <BatchTable
-        batches={data.items}
-        onAdjust={(batch) => { setAdjusting(batch); setAdjustQty(batch.quantity); }}
-      />
-      <Pagination
-        page={data.page}
-        totalPages={data.totalPages}
-        total={data.total}
-        limit={data.limit}
-        onPageChange={(p) => void loadBatches(search, status, p)}
-      />
+      <BatchTable batches={data.items} onQuickAdjust={handleQuickAdjust} onEdit={setEditing} onDelete={handleDelete} />
+      <Pagination page={data.page} totalPages={data.totalPages} total={data.total} limit={data.limit} onPageChange={(p) => void loadBatches(search, status, p)} />
 
-      <BatchFormModal
-        isOpen={addOpen}
-        onClose={() => setAddOpen(false)}
-        medicines={medicines}
-        suppliers={suppliers}
-        onSaved={() => void loadBatches(search, status, data.page)}
-      />
-
-      <Modal
-        isOpen={Boolean(adjusting)}
-        onClose={() => setAdjusting(null)}
-        title={`Adjust Stock: ${adjusting?.batchNumber ?? ""}`}
-        description={adjusting?.medicineName}
-      >
-        <form onSubmit={handleSaveAdjustment} className="space-y-4">
-          <Input label="Available Quantity" type="number" min={0} value={adjustQty} onChange={(e) => setAdjustQty(Number(e.target.value))} />
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setAdjusting(null)}>Cancel</Button>
-            <Button type="submit">Save Quantity</Button>
-          </div>
-        </form>
-      </Modal>
+      <BatchFormModal isOpen={addOpen} onClose={() => setAddOpen(false)} medicines={medicines} suppliers={suppliers} onSaved={() => void loadBatches(search, status, 1)} />
+      <BatchEditModal key={editing?.id ?? "none"} batch={editing} onClose={() => setEditing(null)} onSaved={() => void loadBatches(search, status, data.page)} />
     </div>
   );
 }

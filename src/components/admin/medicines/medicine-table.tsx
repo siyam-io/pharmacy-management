@@ -19,10 +19,11 @@ import type { MedicineDTO } from "@/types/inventory";
 
 interface MedicineTableProps {
   medicines: MedicineDTO[];
+  onInstantStock: (medicine: MedicineDTO) => void;
   onDelete: (medicine: MedicineDTO) => void;
 }
 
-export function MedicineTable({ medicines, onDelete }: MedicineTableProps) {
+export function MedicineTable({ medicines, onInstantStock, onDelete }: MedicineTableProps) {
   if (medicines.length === 0) {
     return (
       <EmptyState
@@ -93,6 +94,7 @@ export function MedicineTable({ medicines, onDelete }: MedicineTableProps) {
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-1">
+                  <Button variant="ghost" size="sm" onClick={() => onInstantStock(med)}>+ Stock</Button>
                   <Link href={`/admin/medicines/${med.id}/edit`}>
                     <Button variant="ghost" size="sm">Edit</Button>
                   </Link>

@@ -26,6 +26,7 @@ export interface DemoMedicineSpec {
   manufacturer: string;
   sku: string;
   unitType: UnitType;
+  piecesPerStrip?: number;
   sellingPrice: number;
   costPrice: number;
   lowStockThreshold: number;
@@ -41,8 +42,8 @@ export const DEMO_MEDICINES: DemoMedicineSpec[] = [
   { name: "Napa Extend 665mg", genericName: "Paracetamol ER", slug: "napa-extend-665mg", manufacturer: "Beximco Pharma", sku: "MED-NAPA-665", unitType: "STRIP", sellingPrice: 20, costPrice: 15.2, lowStockThreshold: 20, categorySlug: "pain-relief", hasExpiringSoon: true },
   { name: "Ace Plus 500mg", genericName: "Paracetamol + Caffeine", slug: "ace-plus-500mg", manufacturer: "Square Pharmaceuticals", sku: "MED-ACE-500P", unitType: "STRIP", sellingPrice: 25, costPrice: 19.2, lowStockThreshold: 20, categorySlug: "pain-relief" },
   { name: "Tufnil 200mg", genericName: "Tolfenamic Acid", slug: "tufnil-200mg", manufacturer: "Square Pharmaceuticals", sku: "MED-TUF-200", unitType: "STRIP", sellingPrice: 100, costPrice: 77, lowStockThreshold: 15, categorySlug: "pain-relief" },
-  { name: "Zimax 500mg", genericName: "Azithromycin", slug: "zimax-500mg", manufacturer: "Square Pharmaceuticals", sku: "MED-ZIM-500", unitType: "STRIP", sellingPrice: 210, costPrice: 162, lowStockThreshold: 15, categorySlug: "antibiotics", isLowStock: true },
-  { name: "Azithro 500mg", genericName: "Azithromycin", slug: "azithro-500mg", manufacturer: "Incepta Pharmaceuticals", sku: "MED-AZI-500", unitType: "STRIP", sellingPrice: 195, costPrice: 150, lowStockThreshold: 15, categorySlug: "antibiotics" },
+  { name: "Zimax 500mg", genericName: "Azithromycin", slug: "zimax-500mg", manufacturer: "Square Pharmaceuticals", sku: "MED-ZIM-500", unitType: "STRIP", piecesPerStrip: 6, sellingPrice: 210, costPrice: 162, lowStockThreshold: 90, categorySlug: "antibiotics", isLowStock: true },
+  { name: "Azithro 500mg", genericName: "Azithromycin", slug: "azithro-500mg", manufacturer: "Incepta Pharmaceuticals", sku: "MED-AZI-500", unitType: "STRIP", piecesPerStrip: 6, sellingPrice: 195, costPrice: 150, lowStockThreshold: 90, categorySlug: "antibiotics" },
   { name: "Moxacil 500mg", genericName: "Amoxicillin", slug: "moxacil-500mg", manufacturer: "Square Pharmaceuticals", sku: "MED-MOX-500", unitType: "STRIP", sellingPrice: 68, costPrice: 52, lowStockThreshold: 20, categorySlug: "antibiotics", hasExpiringSoon: true },
   { name: "Cef-3 200mg", genericName: "Cefixime", slug: "cef-3-200mg", manufacturer: "Square Pharmaceuticals", sku: "MED-CEF3-200", unitType: "STRIP", sellingPrice: 350, costPrice: 270, lowStockThreshold: 12, categorySlug: "antibiotics" },
   { name: "Ciprocin 500mg", genericName: "Ciprofloxacin", slug: "ciprocin-500mg", manufacturer: "Square Pharmaceuticals", sku: "MED-CIP-500", unitType: "STRIP", sellingPrice: 150, costPrice: 115, lowStockThreshold: 15, categorySlug: "antibiotics", hasExpired: true },

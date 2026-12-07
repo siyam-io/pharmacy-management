@@ -1,8 +1,9 @@
-import { OrderStatus, PaymentStatus } from "@prisma/client";
+import { OrderStatus, PaymentStatus, UnitType } from "@prisma/client";
 import { z } from "zod";
 
 export const posSaleItemSchema = z.object({
   medicineId: z.string().uuid("Invalid medicine ID"),
+  unitMode: z.enum([UnitType.PIECE, UnitType.STRIP]).default(UnitType.STRIP),
   quantity: z.coerce.number().int().positive("Quantity must be at least 1"),
 });
 
@@ -14,7 +15,11 @@ export const posSaleSchema = z.object({
   customerPhone: z.string().trim().max(30).optional().or(z.literal("")),
 });
 
-export const saleStatusUpdateSchema = z.object({
+export const saleUpdateSchema = z.object({
+  customerName: z.string().trim().max(120).optional().or(z.literal("")),
+  customerPhone: z.string().trim().max(30).optional().or(z.literal("")),
+  customerEmail: z.string().trim().email().optional().or(z.literal("")),
+  shippingAddress: z.string().trim().max(300).optional().or(z.literal("")),
   orderStatus: z
     .enum([
       OrderStatus.PENDING,
@@ -35,4 +40,5 @@ export const saleStatusUpdateSchema = z.object({
 });
 
 export type PosSaleInput = z.infer<typeof posSaleSchema>;
-export type SaleStatusUpdateInput = z.infer<typeof saleStatusUpdateSchema>;
+export type SaleUpdateInput = z.infer<typeof saleUpdateSchema>;
+export type SaleStatusUpdateInput = SaleUpdateInput;

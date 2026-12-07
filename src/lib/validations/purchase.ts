@@ -27,6 +27,13 @@ export const purchaseSchema = z.object({
   items: z.array(purchaseItemSchema).min(1, "Add at least one medicine item"),
 });
 
+export const purchaseUpdateSchema = z.object({
+  supplierId: z.string().uuid("Select a supplier").optional(),
+  note: z.string().trim().max(500).optional().or(z.literal("")),
+  purchaseDate: z.string().min(1).optional(),
+});
+
 export type SupplierInput = z.infer<typeof supplierSchema>;
 export type PurchaseItemInput = z.infer<typeof purchaseItemSchema>;
 export type PurchaseInput = z.infer<typeof purchaseSchema>;
+export type PurchaseUpdateInput = z.infer<typeof purchaseUpdateSchema>;

@@ -42,6 +42,8 @@ export function mapSale(sale: SaleWithRelations): SaleDTO {
       medicineName: item.medicine.name,
       batchId: item.batchId,
       batchNumber: item.batch.batchNumber,
+      unitMode: item.unitMode,
+      piecesDeducted: item.piecesDeducted,
       quantity: item.quantity,
       unitPrice: Number(item.unitPrice),
       costPrice: Number(item.costPrice),

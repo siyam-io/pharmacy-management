@@ -18,10 +18,11 @@ import type { ExpenseDTO } from "@/types/sales";
 interface ExpenseTableProps {
   expenses: ExpenseDTO[];
   canDelete: boolean;
+  onEdit: (expense: ExpenseDTO) => void;
   onDelete: (expense: ExpenseDTO) => void;
 }
 
-export function ExpenseTable({ expenses, canDelete, onDelete }: ExpenseTableProps) {
+export function ExpenseTable({ expenses, canDelete, onEdit, onDelete }: ExpenseTableProps) {
   if (expenses.length === 0) {
     return (
       <EmptyState
@@ -41,7 +42,7 @@ export function ExpenseTable({ expenses, canDelete, onDelete }: ExpenseTableProp
           <TableHead className="text-right">Amount</TableHead>
           <TableHead>Date</TableHead>
           <TableHead>Recorded By</TableHead>
-          {canDelete && <TableHead className="text-right">Action</TableHead>}
+          <TableHead className="text-right">Action</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -59,18 +60,23 @@ export function ExpenseTable({ expenses, canDelete, onDelete }: ExpenseTableProp
               {new Date(exp.expenseDate).toLocaleDateString()}
             </TableCell>
             <TableCell className="text-muted-foreground">{exp.recordedByName}</TableCell>
-            {canDelete && (
-              <TableCell className="text-right">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(exp)}
-                  className="text-destructive hover:text-destructive"
-                >
-                  Delete
+            <TableCell className="text-right">
+              <div className="inline-flex items-center gap-1">
+                <Button variant="ghost" size="sm" onClick={() => onEdit(exp)}>
+                  Edit
                 </Button>
-              </TableCell>
-            )}
+                {canDelete && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onDelete(exp)}
+                    className="text-destructive hover:text-destructive"
+                  >
+                    Delete
+                  </Button>
+                )}
+              </div>
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>

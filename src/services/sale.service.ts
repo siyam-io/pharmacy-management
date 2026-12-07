@@ -3,12 +3,39 @@ import { OrderStatus, PaymentMethod, PaymentStatus, type Prisma, SaleSource } fr
 import { prisma } from "@/lib/prisma";
 import { ServiceError } from "@/lib/errors";
 import { mapSale, SALE_INCLUDE } from "@/lib/mappers/sale.mapper";
-import { deductStockFEFO } from "@/services/stock-deduction.service";
-import type { PosSaleInput, SaleStatusUpdateInput } from "@/lib/validations/sale";
+import { deductStockFEFO, restoreStockFromSale } from "@/services/stock-deduction.service";
+import type { PosSaleInput, SaleUpdateInput } from "@/lib/validations/sale";
 import type { PaginatedResult } from "@/types/pagination";
 import type { SaleDTO } from "@/types/sales";
 
-export interface SaleListQuery {
+function generateSaleInvoice(): string {
+  return `INV-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+}
+
+export async function createPosSale(input: PosSaleInput, staffUserId: string): Promise<SaleDTO> {
+  const created = await prisma.$transaction(async (tx) => {
+    const setting = await tx.systemSetting.findFirst({ select: { taxRate: true } });
+    const taxRate = setting ? Number(setting.taxRate) : 0;
+    const { allocations, subtotal } = await deductStockFEFO(tx, input.items);
+    const discount = Math.min(input.discount, subtotal);
+    const taxable = Math.max(0, subtotal - discount);
+    const tax = Number(((taxable * taxRate) / 100).toFixed(2));
+    return tx.sale.create({
+      data: {
+        invoiceNo: generateSaleInvoice(), source: SaleSource.POS,
+        customerId: input.customerId || null, customerName: input.customerName || "Walk-in Customer",
+        customerPhone: input.customerPhone || null, subtotal, discount, tax,
+        totalAmount: Number((taxable + tax).toFixed(2)), paymentMethod: PaymentMethod.CASH,
+        paymentStatus: PaymentStatus.PAID, orderStatus: OrderStatus.DELIVERED,
+        processedById: staffUserId, items: { create: allocations },
+      },
+      include: SALE_INCLUDE,
+    });
+  }, { maxWait: 10000, timeout: 15000 });
+  return mapSale(created);
+}
+
+export async function listSales(query: {
   search?: string;
   source?: SaleSource;
   paymentMethod?: PaymentMethod;
@@ -16,49 +43,7 @@ export interface SaleListQuery {
   orderStatus?: OrderStatus;
   page?: number;
   limit?: number;
-}
-
-function generateSaleInvoice(): string {
-  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  return `INV-${datePart}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
-}
-
-export async function createPosSale(input: PosSaleInput, staffUserId: string): Promise<SaleDTO> {
-  const created = await prisma.$transaction(async (tx) => {
-    const setting = await tx.systemSetting.findFirst({ select: { taxRate: true } });
-    const taxRate = setting ? Number(setting.taxRate) : 0;
-
-    const { allocations, subtotal } = await deductStockFEFO(tx, input.items);
-    const discount = Math.min(input.discount, subtotal);
-    const taxable = Math.max(0, subtotal - discount);
-    const tax = Number(((taxable * taxRate) / 100).toFixed(2));
-    const totalAmount = Number((taxable + tax).toFixed(2));
-
-    return tx.sale.create({
-      data: {
-        invoiceNo: generateSaleInvoice(),
-        source: SaleSource.POS,
-        customerId: input.customerId || null,
-        customerName: input.customerName || "Walk-in Customer",
-        customerPhone: input.customerPhone || null,
-        subtotal,
-        discount,
-        tax,
-        totalAmount,
-        paymentMethod: PaymentMethod.CASH,
-        paymentStatus: PaymentStatus.PAID,
-        orderStatus: OrderStatus.DELIVERED,
-        processedById: staffUserId,
-        items: { create: allocations },
-      },
-      include: SALE_INCLUDE,
-    });
-  });
-
-  return mapSale(created);
-}
-
-export async function listSales(query: SaleListQuery = {}): Promise<PaginatedResult<SaleDTO>> {
+} = {}): Promise<PaginatedResult<SaleDTO>> {
   const page = Math.max(1, query.page ?? 1);
   const limit = Math.min(100, Math.max(1, query.limit ?? 15));
   const search = query.search?.trim();
@@ -79,23 +64,11 @@ export async function listSales(query: SaleListQuery = {}): Promise<PaginatedRes
   };
 
   const [items, total] = await prisma.$transaction([
-    prisma.sale.findMany({
-      where,
-      include: SALE_INCLUDE,
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * limit,
-      take: limit,
-    }),
+    prisma.sale.findMany({ where, include: SALE_INCLUDE, orderBy: { createdAt: "desc" }, skip: (page - 1) * limit, take: limit }),
     prisma.sale.count({ where }),
   ]);
 
-  return {
-    items: items.map(mapSale),
-    total,
-    page,
-    limit,
-    totalPages: Math.max(1, Math.ceil(total / limit)),
-  };
+  return { items: items.map(mapSale), total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) };
 }
 
 export async function getSaleById(id: string): Promise<SaleDTO | null> {
@@ -103,17 +76,38 @@ export async function getSaleById(id: string): Promise<SaleDTO | null> {
   return sale ? mapSale(sale) : null;
 }
 
-export async function updateSaleStatus(id: string, input: SaleStatusUpdateInput): Promise<SaleDTO> {
-  const existing = await prisma.sale.findUnique({ where: { id }, select: { id: true } });
+export async function updateSaleStatus(id: string, input: SaleUpdateInput): Promise<SaleDTO> {
+  const existing = await prisma.sale.findUnique({ where: { id }, select: { id: true, orderStatus: true } });
   if (!existing) throw new ServiceError("Sale record not found", 404);
 
-  const updated = await prisma.sale.update({
-    where: { id },
-    data: {
-      ...(input.orderStatus && { orderStatus: input.orderStatus }),
-      ...(input.paymentStatus && { paymentStatus: input.paymentStatus }),
-    },
-    include: SALE_INCLUDE,
+  const updated = await prisma.$transaction(async (tx) => {
+    if (input.orderStatus === OrderStatus.CANCELLED && existing.orderStatus !== OrderStatus.CANCELLED) {
+      await restoreStockFromSale(tx, id);
+    }
+    return tx.sale.update({
+      where: { id },
+      data: {
+        ...(input.customerName !== undefined && { customerName: input.customerName || "Walk-in Customer" }),
+        ...(input.customerPhone !== undefined && { customerPhone: input.customerPhone || null }),
+        ...(input.customerEmail !== undefined && { customerEmail: input.customerEmail || null }),
+        ...(input.shippingAddress !== undefined && { shippingAddress: input.shippingAddress || null }),
+        ...(input.orderStatus && { orderStatus: input.orderStatus }),
+        ...(input.paymentStatus && { paymentStatus: input.paymentStatus }),
+      },
+      include: SALE_INCLUDE,
+    });
   });
   return mapSale(updated);
+}
+
+export async function deleteSale(id: string): Promise<void> {
+  const existing = await prisma.sale.findUnique({ where: { id }, select: { id: true, orderStatus: true } });
+  if (!existing) throw new ServiceError("Sale record not found", 404);
+
+  await prisma.$transaction(async (tx) => {
+    if (existing.orderStatus !== OrderStatus.CANCELLED) {
+      await restoreStockFromSale(tx, id);
+    }
+    await tx.sale.delete({ where: { id } });
+  });
 }

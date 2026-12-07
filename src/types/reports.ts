@@ -1,4 +1,5 @@
 import type { PaymentMethod, PaymentStatus, SaleSource } from "@prisma/client";
+import type { PaginatedResult } from "@/types/pagination";
 
 export interface DailyTrendPoint {
   date: string;
@@ -95,7 +96,7 @@ export interface ReportSummary {
   profitLoss: ProfitLossSummary;
   bySource: BreakdownStat[];
   byPaymentMethod: BreakdownStat[];
-  sales: ReportSaleRow[];
-  purchases: ReportPurchaseRow[];
-  expenses: ReportExpenseRow[];
+  sales: PaginatedResult<ReportSaleRow>;
+  purchases: PaginatedResult<ReportPurchaseRow>;
+  expenses: PaginatedResult<ReportExpenseRow>;
 }

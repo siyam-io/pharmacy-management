@@ -9,7 +9,7 @@ export default async function AdminStaffPage() {
     redirect("/admin");
   }
 
-  const initialStaff = await listStaff();
+  const initialData = await listStaff({ page: 1, limit: 15 });
 
-  return <StaffManager initialStaff={initialStaff} currentUserId={user.id} />;
+  return <StaffManager initialData={initialData} currentUserId={user.id} />;
 }

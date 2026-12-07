@@ -4,7 +4,10 @@ export interface PosCartItem {
   medicineId: string;
   name: string;
   unitType: UnitType;
+  unitMode: UnitType;
+  piecesPerStrip: number;
   unitPrice: number;
+  stripPrice: number;
   availableStock: number;
   quantity: number;
 }
@@ -15,6 +18,8 @@ export interface SaleItemDTO {
   medicineName: string;
   batchId: string;
   batchNumber: string;
+  unitMode: UnitType;
+  piecesDeducted: number;
   quantity: number;
   unitPrice: number;
   costPrice: number;

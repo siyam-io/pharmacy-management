@@ -46,16 +46,11 @@ export function StaffFormModal({ isOpen, onClose, editingMember, onSaved }: Staf
   const {
     register,
     handleSubmit,
-    reset,
     formState: { errors, isSubmitting },
   } = useForm<StaffCreateInput | StaffUpdateInput>({
     resolver: zodResolver(isEditing ? staffUpdateSchema : staffCreateSchema),
     defaultValues: getDefaults(editingMember),
   });
-
-  React.useEffect(() => {
-    reset(getDefaults(editingMember));
-  }, [editingMember, reset, isOpen]);
 
   const onSubmit = async (values: StaffCreateInput | StaffUpdateInput) => {
     const url = editingMember ? `/api/admin/staff/${editingMember.id}` : "/api/admin/staff";

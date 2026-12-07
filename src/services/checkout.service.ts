@@ -60,7 +60,7 @@ export async function createOnlineOrder(
     });
 
     return { sale: createdSale, currency: curr };
-  });
+  }, { maxWait: 10000, timeout: 15000 });
 
   if (!isSsl || !transactionId) {
     return { invoiceNo: sale.invoiceNo, gatewayUrl: null };

@@ -32,16 +32,11 @@ export function CategoryFormModal({
   const {
     register,
     handleSubmit,
-    reset,
     formState: { errors, isSubmitting },
   } = useForm<CategoryInput>({
     resolver: zodResolver(categorySchema),
     defaultValues: getDefaults(editingCategory),
   });
-
-  React.useEffect(() => {
-    reset(getDefaults(editingCategory));
-  }, [editingCategory, reset, isOpen]);
 
   const onSubmit = async (values: CategoryInput) => {
     const url = editingCategory

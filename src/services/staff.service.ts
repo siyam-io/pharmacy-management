@@ -1,20 +1,40 @@
 import bcrypt from "bcryptjs";
+import type { Prisma } from "@prisma/client";
 import { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SAFE_USER_SELECT } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
 import type { StaffCreateInput, StaffUpdateInput } from "@/lib/validations/auth";
 import type { SafeUser } from "@/types/auth";
+import type { PaginatedResult } from "@/types/pagination";
 
 const STAFF_ROLES: Role[] = [Role.ADMIN, Role.PHARMACIST, Role.STAFF];
 export { ServiceError as StaffServiceError };
 
-export async function listStaff(): Promise<SafeUser[]> {
-  return prisma.user.findMany({
-    where: { role: { in: STAFF_ROLES } },
-    select: SAFE_USER_SELECT,
-    orderBy: [{ role: "asc" }, { createdAt: "desc" }],
-  });
+export async function listStaff(
+  query: { search?: string; page?: number; limit?: number } = {}
+): Promise<PaginatedResult<SafeUser>> {
+  const page = Math.max(1, query.page ?? 1);
+  const limit = Math.min(100, Math.max(1, query.limit ?? 15));
+  const q = query.search?.trim();
+
+  const where: Prisma.UserWhereInput = {
+    role: { in: STAFF_ROLES },
+    ...(q && {
+      OR: [
+        { name: { contains: q, mode: "insensitive" } },
+        { email: { contains: q, mode: "insensitive" } },
+        { phone: { contains: q, mode: "insensitive" } },
+      ],
+    }),
+  };
+
+  const [items, total] = await prisma.$transaction([
+    prisma.user.findMany({ where, select: SAFE_USER_SELECT, orderBy: [{ role: "asc" }, { createdAt: "desc" }], skip: (page - 1) * limit, take: limit }),
+    prisma.user.count({ where }),
+  ]);
+
+  return { items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) };
 }
 
 export async function createStaff(input: StaffCreateInput): Promise<SafeUser> {

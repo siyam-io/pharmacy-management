@@ -46,6 +46,7 @@ export async function POST(request: Request) {
     if (error instanceof ServiceError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
+    console.error("[POST /api/admin/sales]", error);
     return NextResponse.json({ error: "Failed to complete sale" }, { status: 500 });
   }
 }

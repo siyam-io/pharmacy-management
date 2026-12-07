@@ -65,6 +65,7 @@ export function CategoryManager({ initialCategories }: CategoryManagerProps) {
       />
 
       <CategoryFormModal
+        key={editing?.id ?? "new"}
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         editingCategory={editing}

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Boxes } from "lucide-react";
+import { Boxes, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -17,7 +17,9 @@ import type { BatchDTO } from "@/types/inventory";
 
 interface BatchTableProps {
   batches: BatchDTO[];
-  onAdjust: (batch: BatchDTO) => void;
+  onQuickAdjust: (batch: BatchDTO, delta: number) => void;
+  onEdit: (batch: BatchDTO) => void;
+  onDelete: (batch: BatchDTO) => void;
 }
 
 function getBatchStatus(expiryIso: string) {
@@ -27,7 +29,7 @@ function getBatchStatus(expiryIso: string) {
   return { label: "Healthy", dot: "bg-primary", text: "text-foreground" };
 }
 
-export function BatchTable({ batches, onAdjust }: BatchTableProps) {
+export function BatchTable({ batches, onQuickAdjust, onEdit, onDelete }: BatchTableProps) {
   if (batches.length === 0) {
     return (
       <EmptyState
@@ -48,8 +50,8 @@ export function BatchTable({ batches, onAdjust }: BatchTableProps) {
           <TableHead>Expiry</TableHead>
           <TableHead>Status</TableHead>
           <TableHead className="text-right">Cost</TableHead>
-          <TableHead className="text-right">Qty</TableHead>
-          <TableHead className="text-right">Action</TableHead>
+          <TableHead className="text-right">Qty (Pcs)</TableHead>
+          <TableHead className="text-right">Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -62,28 +64,31 @@ export function BatchTable({ batches, onAdjust }: BatchTableProps) {
                 <p className="text-xs text-muted-foreground">{b.medicineSku}</p>
               </TableCell>
               <TableCell className="font-mono text-xs">{b.batchNumber}</TableCell>
-              <TableCell className="text-muted-foreground">
-                {b.supplierName ?? "Manual"}
-              </TableCell>
-              <TableCell className="text-xs tabular-nums">
-                {new Date(b.expiryDate).toLocaleDateString()}
-              </TableCell>
+              <TableCell className="text-muted-foreground">{b.supplierName ?? "Manual"}</TableCell>
+              <TableCell className="text-xs tabular-nums">{new Date(b.expiryDate).toLocaleDateString()}</TableCell>
               <TableCell className="text-xs">
                 <span className={`inline-flex items-center gap-1.5 ${status.text}`}>
                   <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
                   {status.label}
                 </span>
               </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {formatCurrency(b.purchasePrice)}
-              </TableCell>
-              <TableCell className="text-right font-medium tabular-nums">
-                {b.quantity} / {b.initialQuantity}
+              <TableCell className="text-right tabular-nums">{formatCurrency(b.purchasePrice)}</TableCell>
+              <TableCell className="text-right">
+                <div className="inline-flex items-center gap-1 tabular-nums">
+                  <Button variant="outline" size="sm" disabled={b.quantity <= 0} onClick={() => onQuickAdjust(b, -1)} aria-label="Decrease stock">
+                    <Minus className="h-3 w-3" strokeWidth={1.5} />
+                  </Button>
+                  <span className="min-w-10 text-center font-medium">{b.quantity}</span>
+                  <Button variant="outline" size="sm" onClick={() => onQuickAdjust(b, 1)} aria-label="Increase stock">
+                    <Plus className="h-3 w-3" strokeWidth={1.5} />
+                  </Button>
+                </div>
               </TableCell>
               <TableCell className="text-right">
-                <Button variant="ghost" size="sm" onClick={() => onAdjust(b)}>
-                  Adjust
-                </Button>
+                <div className="flex justify-end gap-1">
+                  <Button variant="ghost" size="sm" onClick={() => onEdit(b)}>Edit</Button>
+                  <Button variant="ghost" size="sm" onClick={() => onDelete(b)} className="text-destructive hover:text-destructive">Delete</Button>
+                </div>
               </TableCell>
             </TableRow>
           );

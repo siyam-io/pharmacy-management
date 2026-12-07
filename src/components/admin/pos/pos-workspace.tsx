@@ -43,7 +43,7 @@ export function PosWorkspace({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: items.map((i) => ({ medicineId: i.medicineId, quantity: i.quantity })),
+          items: items.map((i) => ({ medicineId: i.medicineId, unitMode: i.unitMode, quantity: i.quantity })),
           discount,
           customerId,
           customerName,

@@ -6,9 +6,12 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatCurrency(
-  amount: number | string | { toString(): string },
+  amount: number | string | { toString(): string } | null | undefined,
   currency = "BDT"
 ): string {
+  if (amount === null || amount === undefined) {
+    return currency === "BDT" ? "৳0.00" : `${currency} 0.00`;
+  }
   const numericAmount =
     typeof amount === "number" ? amount : Number(amount.toString());
 

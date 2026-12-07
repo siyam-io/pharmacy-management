@@ -103,6 +103,7 @@ model Medicine {
   sku               String   @unique
   description       String?
   unitType          UnitType @default(STRIP)
+  piecesPerStrip    Int      @default(1)
   sellingPrice      Decimal  @db.Decimal(10, 2)
   imageUrl          String?
   lowStockThreshold Int      @default(20)
@@ -219,8 +220,10 @@ model SaleItem {
   id         String  @id @default(uuid())
   saleId     String
   medicineId String
-  batchId    String
-  quantity   Int
+  batchId        String
+  unitMode       UnitType @default(PIECE)
+  piecesDeducted Int      @default(1)
+  quantity       Int
   unitPrice  Decimal @db.Decimal(10, 2)
   costPrice  Decimal @db.Decimal(10, 2)
   subtotal   Decimal @db.Decimal(10, 2)

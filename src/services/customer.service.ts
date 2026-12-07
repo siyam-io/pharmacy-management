@@ -3,18 +3,12 @@ import bcrypt from "bcryptjs";
 import { OrderStatus, type Prisma, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ServiceError } from "@/lib/errors";
-import type { CustomerCreateInput } from "@/lib/validations/customer";
+import type { CustomerCreateInput, CustomerUpdateInput } from "@/lib/validations/customer";
 import type { PaginatedResult } from "@/types/pagination";
 import type { CustomerDTO } from "@/types/sales";
 
-export interface CustomerListQuery {
-  search?: string;
-  page?: number;
-  limit?: number;
-}
-
 export async function listCustomers(
-  query: CustomerListQuery = {}
+  query: { search?: string; page?: number; limit?: number } = {}
 ): Promise<PaginatedResult<CustomerDTO>> {
   const page = Math.max(1, query.page ?? 1);
   const limit = Math.min(100, Math.max(1, query.limit ?? 15));
@@ -35,10 +29,7 @@ export async function listCustomers(
   const [customers, total] = await prisma.$transaction([
     prisma.user.findMany({
       where,
-      select: {
-        id: true, name: true, email: true, phone: true,
-        address: true, isActive: true, createdAt: true,
-      },
+      select: { id: true, name: true, email: true, phone: true, address: true, isActive: true, createdAt: true },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * limit,
       take: limit,
@@ -56,29 +47,18 @@ export async function listCustomers(
       })
     : [];
 
-  const statsMap = new Map(
-    stats.map((s) => [s.customerId, { count: s._count._all, total: Number(s._sum.totalAmount ?? 0) }])
-  );
+  const statsMap = new Map(stats.map((s) => [s.customerId, { count: s._count._all, total: Number(s._sum.totalAmount ?? 0) }]));
 
   return {
     items: customers.map((c) => {
       const st = statsMap.get(c.id);
       return {
-        id: c.id,
-        name: c.name,
-        email: c.email,
-        phone: c.phone,
-        address: c.address,
-        isActive: c.isActive,
-        createdAt: c.createdAt.toISOString(),
-        orderCount: st?.count ?? 0,
-        totalSpent: st?.total ?? 0,
+        id: c.id, name: c.name, email: c.email, phone: c.phone, address: c.address,
+        isActive: c.isActive, createdAt: c.createdAt.toISOString(),
+        orderCount: st?.count ?? 0, totalSpent: st?.total ?? 0,
       };
     }),
-    total,
-    page,
-    limit,
-    totalPages: Math.max(1, Math.ceil(total / limit)),
+    total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)),
   };
 }
 
@@ -107,4 +87,31 @@ export async function createCustomer(input: CustomerCreateInput): Promise<Custom
     phone: created.phone, address: created.address, isActive: created.isActive,
     createdAt: created.createdAt.toISOString(), orderCount: 0, totalSpent: 0,
   };
+}
+
+export async function updateCustomer(id: string, input: CustomerUpdateInput): Promise<void> {
+  const existing = await prisma.user.findFirst({ where: { id, role: Role.CUSTOMER }, select: { id: true } });
+  if (!existing) throw new ServiceError("Customer not found", 404);
+
+  await prisma.user.update({
+    where: { id },
+    data: {
+      ...(input.name !== undefined && { name: input.name }),
+      ...(input.phone !== undefined && { phone: input.phone || null }),
+      ...(input.address !== undefined && { address: input.address || null }),
+      ...(input.isActive !== undefined && { isActive: input.isActive }),
+    },
+  });
+}
+
+export async function deleteCustomer(id: string): Promise<void> {
+  const existing = await prisma.user.findFirst({
+    where: { id, role: Role.CUSTOMER },
+    select: { id: true, _count: { select: { salesAsCustomer: true } } },
+  });
+  if (!existing) throw new ServiceError("Customer not found", 404);
+  if (existing._count.salesAsCustomer > 0) {
+    throw new ServiceError("Customer has linked sales. Block the account instead of deleting.", 409);
+  }
+  await prisma.user.delete({ where: { id } });
 }

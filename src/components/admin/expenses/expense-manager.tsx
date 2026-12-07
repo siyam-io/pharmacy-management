@@ -25,6 +25,7 @@ export function ExpenseManager({ initialData, canDelete }: ExpenseManagerProps) 
   const [search, setSearch] = React.useState("");
   const [category, setCategory] = React.useState("");
   const [modalOpen, setModalOpen] = React.useState(false);
+  const [editingExpense, setEditingExpense] = React.useState<ExpenseDTO | null>(null);
 
   const loadExpenses = React.useCallback(
     async (q: string, cat: string, p: number) => {
@@ -58,7 +59,7 @@ export function ExpenseManager({ initialData, canDelete }: ExpenseManagerProps) 
         title="Expense Tracker"
         subtitle="Monitor operational costs and monthly pharmacy overheads."
         action={
-          <Button onClick={() => setModalOpen(true)}>
+          <Button onClick={() => { setEditingExpense(null); setModalOpen(true); }}>
             <Plus className="h-4 w-4" strokeWidth={1.5} /> Add Expense
           </Button>
         }
@@ -94,7 +95,12 @@ export function ExpenseManager({ initialData, canDelete }: ExpenseManagerProps) 
         </Card>
       </div>
 
-      <ExpenseTable expenses={data.items} canDelete={canDelete} onDelete={handleDelete} />
+      <ExpenseTable
+        expenses={data.items}
+        canDelete={canDelete}
+        onEdit={(exp) => { setEditingExpense(exp); setModalOpen(true); }}
+        onDelete={handleDelete}
+      />
       <Pagination
         page={data.page}
         totalPages={data.totalPages}
@@ -104,9 +110,11 @@ export function ExpenseManager({ initialData, canDelete }: ExpenseManagerProps) 
       />
 
       <ExpenseFormModal
+        key={editingExpense?.id ?? "new"}
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onSaved={() => void loadExpenses(search, category, 1)}
+        expense={editingExpense}
+        onClose={() => { setModalOpen(false); setEditingExpense(null); }}
+        onSaved={() => void loadExpenses(search, category, editingExpense ? data.page : 1)}
       />
     </div>
   );

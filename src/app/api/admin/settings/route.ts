@@ -8,12 +8,14 @@ import {
   updateSystemSettings,
 } from "@/services/settings.service";
 
+const NO_STORE = { headers: { "Cache-Control": "no-store" } };
+
 export async function GET() {
   const auth = await requireRole([Role.ADMIN]);
   if (auth.error) return auth.error;
 
   const settings = await getSystemSettings();
-  return NextResponse.json({ settings });
+  return NextResponse.json({ settings }, NO_STORE);
 }
 
 async function handleUpdate(request: Request) {
@@ -32,11 +34,15 @@ async function handleUpdate(request: Request) {
     }
 
     const settings = await updateSystemSettings(parsed.data);
-    revalidateTag("system-settings", "max");
+    revalidateTag("system-settings", { expire: 0 });
     revalidatePath("/", "layout");
     revalidatePath("/admin", "layout");
-    return NextResponse.json({ settings });
-  } catch {
+    revalidatePath("/admin/settings");
+    revalidatePath("/checkout");
+    revalidatePath("/contact");
+    return NextResponse.json({ settings }, NO_STORE);
+  } catch (error) {
+    console.error("[PATCH /api/admin/settings]", error);
     return NextResponse.json(
       { error: "Failed to update settings" },
       { status: 500 }

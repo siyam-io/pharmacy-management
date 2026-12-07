@@ -19,30 +19,35 @@ interface SettingsFormProps {
   initialSettings: SystemSettingsDTO;
 }
 
+function toFormValues(s: SystemSettingsDTO): SystemSettingsInput {
+  return {
+    pharmacyName: s.pharmacyName,
+    tagline: s.tagline ?? "",
+    phone: s.phone ?? "",
+    email: s.email ?? "",
+    address: s.address ?? "",
+    logoUrl: s.logoUrl ?? "",
+    faviconUrl: s.faviconUrl ?? "",
+    operatingHours: s.operatingHours || "Sat - Thu, 9:00 AM - 10:00 PM",
+    currency: s.currency,
+    taxRate: s.taxRate,
+    codChargeInsideDhaka: s.codChargeInsideDhaka,
+    codChargeOutsideDhaka: s.codChargeOutsideDhaka,
+  };
+}
+
 export function SettingsForm({ initialSettings }: SettingsFormProps) {
   const router = useRouter();
   const {
     register,
     control,
     setValue,
+    reset,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<SystemSettingsInput>({
     resolver: zodResolver(systemSettingsSchema) as Resolver<SystemSettingsInput>,
-    defaultValues: {
-      pharmacyName: initialSettings.pharmacyName,
-      tagline: initialSettings.tagline ?? "",
-      phone: initialSettings.phone ?? "",
-      email: initialSettings.email ?? "",
-      address: initialSettings.address ?? "",
-      logoUrl: initialSettings.logoUrl ?? "",
-      faviconUrl: initialSettings.faviconUrl ?? "",
-      operatingHours: initialSettings.operatingHours,
-      currency: initialSettings.currency,
-      taxRate: initialSettings.taxRate,
-      codChargeInsideDhaka: initialSettings.codChargeInsideDhaka,
-      codChargeOutsideDhaka: initialSettings.codChargeOutsideDhaka,
-    },
+    defaultValues: toFormValues(initialSettings),
   });
 
   const logoUrl = useWatch({ control, name: "logoUrl" }) ?? "";
@@ -54,11 +59,12 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(values),
     });
-    const data = (await res.json()) as { error?: string };
+    const data = (await res.json()) as { settings?: SystemSettingsDTO; error?: string };
     if (!res.ok) {
       toast.error(data.error ?? "Failed to update settings");
       return;
     }
+    if (data.settings) reset(toFormValues(data.settings));
     toast.success("System settings saved");
     router.refresh();
   };

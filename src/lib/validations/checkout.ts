@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const checkoutItemSchema = z.object({
   medicineId: z.string().uuid("Invalid medicine ID"),
+  unitMode: z.enum(["PIECE", "STRIP"]).default("STRIP"),
   quantity: z.coerce.number().int().positive("Quantity must be at least 1"),
 });
 

@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
+import { InstantStockModal } from "@/components/admin/medicines/instant-stock-modal";
 import { MedicineTable } from "@/components/admin/medicines/medicine-table";
 import type { CategoryDTO, MedicineDTO } from "@/types/inventory";
 import type { PaginatedResult } from "@/types/pagination";
@@ -24,6 +25,7 @@ export function MedicineManager({ initialData, categories }: MedicineManagerProp
   const [categoryId, setCategoryId] = React.useState("");
   const [unitType, setUnitType] = React.useState("");
   const [stockStatus, setStockStatus] = React.useState("all");
+  const [stockMed, setStockMed] = React.useState<MedicineDTO | null>(null);
 
   const fetchMedicines = React.useCallback(
     async (q: string, cat: string, unit: string, stock: string, p: number) => {
@@ -89,13 +91,19 @@ export function MedicineManager({ initialData, categories }: MedicineManagerProp
         />
       </div>
 
-      <MedicineTable medicines={data.items} onDelete={handleDelete} />
+      <MedicineTable medicines={data.items} onInstantStock={setStockMed} onDelete={handleDelete} />
       <Pagination
         page={data.page}
         totalPages={data.totalPages}
         total={data.total}
         limit={data.limit}
         onPageChange={(p) => void fetchMedicines(search, categoryId, unitType, stockStatus, p)}
+      />
+      <InstantStockModal
+        key={stockMed?.id ?? "none"}
+        medicine={stockMed}
+        onClose={() => setStockMed(null)}
+        onSaved={() => void fetchMedicines(search, categoryId, unitType, stockStatus, data.page)}
       />
     </div>
   );

@@ -5,46 +5,56 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
+import { Pagination } from "@/components/ui/pagination";
+import { SearchInput } from "@/components/ui/search-input";
 import { StaffFormModal } from "@/components/admin/staff/staff-form-modal";
 import { StaffTable } from "@/components/admin/staff/staff-table";
 import type { SafeUser } from "@/types/auth";
+import type { PaginatedResult } from "@/types/pagination";
 
 interface StaffManagerProps {
-  initialStaff: SafeUser[];
+  initialData: PaginatedResult<SafeUser>;
   currentUserId: string;
 }
 
 export function StaffManager({
-  initialStaff,
+  initialData,
   currentUserId,
 }: StaffManagerProps) {
-  const [staff, setStaff] = React.useState<SafeUser[]>(initialStaff);
+  const [data, setData] = React.useState<PaginatedResult<SafeUser>>(initialData);
+  const [search, setSearch] = React.useState("");
   const [modalOpen, setModalOpen] = React.useState(false);
   const [editingMember, setEditingMember] = React.useState<SafeUser | null>(
     null
   );
 
-  const refreshStaff = async () => {
-    const res = await fetch("/api/admin/staff");
-    if (res.ok) {
-      const data = (await res.json()) as { staff: SafeUser[] };
-      setStaff(data.staff);
-    }
-  };
+  const loadStaff = React.useCallback(
+    async (q: string, p: number) => {
+      const params = new URLSearchParams();
+      if (q) params.set("search", q);
+      params.set("page", String(p));
+      params.set("limit", String(initialData.limit));
+      const res = await fetch(`/api/admin/staff?${params.toString()}`);
+      if (res.ok) {
+        setData((await res.json()) as PaginatedResult<SafeUser>);
+      }
+    },
+    [initialData.limit]
+  );
 
   const handleDelete = async (member: SafeUser) => {
     const res = await fetch(`/api/admin/staff/${member.id}`, {
       method: "DELETE",
     });
-    const data = (await res.json()) as { error?: string };
+    const body = (await res.json()) as { error?: string };
 
     if (!res.ok) {
-      toast.error(data.error ?? "Failed to remove staff");
+      toast.error(body.error ?? "Failed to remove staff");
       return;
     }
 
     toast.success(`${member.name} removed or deactivated`);
-    await refreshStaff();
+    await loadStaff(search, data.page);
   };
 
   return (
@@ -65,8 +75,17 @@ export function StaffManager({
         }
       />
 
+      <SearchInput
+        value={search}
+        onChange={(val) => {
+          setSearch(val);
+          void loadStaff(val, 1);
+        }}
+        placeholder="Search staff by name, email, or phone..."
+      />
+
       <StaffTable
-        staff={staff}
+        staff={data.items}
         currentUserId={currentUserId}
         onEdit={(member) => {
           setEditingMember(member);
@@ -75,11 +94,20 @@ export function StaffManager({
         onDelete={handleDelete}
       />
 
+      <Pagination
+        page={data.page}
+        totalPages={data.totalPages}
+        total={data.total}
+        limit={data.limit}
+        onPageChange={(p) => void loadStaff(search, p)}
+      />
+
       <StaffFormModal
+        key={editingMember?.id ?? "new"}
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         editingMember={editingMember}
-        onSaved={refreshStaff}
+        onSaved={() => void loadStaff(search, data.page)}
       />
     </div>
   );

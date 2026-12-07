@@ -55,7 +55,7 @@ export function InvoiceReceiptModal({
         <div className="space-y-1.5 border-y border-border py-2">
           {sale.items.map((item) => (
             <div key={item.id} className="flex justify-between text-xs">
-              <span>{item.medicineName} × {item.quantity}</span>
+              <span>{item.medicineName} ({item.unitMode}) × {item.quantity}</span>
               <span className="font-medium">{formatCurrency(item.subtotal)}</span>
             </div>
           ))}

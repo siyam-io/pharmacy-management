@@ -18,6 +18,7 @@ export interface MedicineDTO {
   sku: string;
   description: string | null;
   unitType: UnitType;
+  piecesPerStrip: number;
   sellingPrice: number;
   imageUrl: string | null;
   lowStockThreshold: number;

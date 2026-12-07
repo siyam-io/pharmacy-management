@@ -37,9 +37,9 @@ export function CheckoutSummary({
       <CardContent className="space-y-4 tabular-nums">
         <div className="space-y-2 text-sm">
           {items.map((item) => (
-            <div key={item.medicineId} className="flex justify-between">
+            <div key={`${item.medicineId}-${item.unitMode}`} className="flex justify-between">
               <span className="text-muted-foreground">
-                {item.name} × {item.quantity}
+                {item.name} ({item.unitMode === "STRIP" ? "Strip" : "Pc"}) × {item.quantity}
               </span>
               <span className="font-medium">
                 {formatCurrency(item.unitPrice * item.quantity, currency)}

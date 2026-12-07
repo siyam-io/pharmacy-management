@@ -8,12 +8,17 @@ import {
   StaffServiceError,
 } from "@/services/staff.service";
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireRole([Role.ADMIN]);
   if (auth.error) return auth.error;
 
-  const staff = await listStaff();
-  return NextResponse.json({ staff });
+  const { searchParams } = new URL(request.url);
+  const result = await listStaff({
+    search: searchParams.get("search") ?? undefined,
+    page: Number(searchParams.get("page") ?? 1),
+    limit: Number(searchParams.get("limit") ?? 15),
+  });
+  return NextResponse.json(result);
 }
 
 export async function POST(request: Request) {

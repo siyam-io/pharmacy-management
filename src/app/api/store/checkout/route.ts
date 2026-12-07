@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
 import { checkoutSchema } from "@/lib/validations/checkout";
 import { createOnlineOrder } from "@/services/checkout.service";
 
@@ -12,6 +13,17 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "Invalid checkout details" },
         { status: 400 }
+      );
+    }
+
+    const blockedUser = await prisma.user.findUnique({
+      where: { email: parsed.data.customerEmail.toLowerCase() },
+      select: { isActive: true },
+    });
+    if (blockedUser && !blockedUser.isActive) {
+      return NextResponse.json(
+        { error: "This customer account is blocked from placing orders" },
+        { status: 403 }
       );
     }
 

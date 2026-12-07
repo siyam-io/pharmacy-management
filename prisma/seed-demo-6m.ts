@@ -159,8 +159,10 @@ async function main() {
 
   // 3. Medicines
   const medicines = await Promise.all(
-    DEMO_MEDICINES.map((m) =>
-      prisma.medicine.create({
+    DEMO_MEDICINES.map((m) => {
+      const pps = m.unitType === "STRIP" ? (m.piecesPerStrip ?? 10) : 1;
+      const threshold = m.unitType === "STRIP" && !m.piecesPerStrip ? m.lowStockThreshold * pps : m.lowStockThreshold;
+      return prisma.medicine.create({
         data: {
           name: m.name,
           genericName: m.genericName,
@@ -169,19 +171,21 @@ async function main() {
           sku: m.sku,
           description: `${m.name} (${m.genericName}) by ${m.manufacturer}.`,
           unitType: m.unitType,
+          piecesPerStrip: pps,
           sellingPrice: m.sellingPrice,
-          lowStockThreshold: m.lowStockThreshold,
+          lowStockThreshold: threshold,
           isActive: true,
           categoryId: categoryMap.get(m.categorySlug)!,
         },
-      })
-    )
+      });
+    })
   );
 
   // 4. Purchases & MedicineBatches (54 purchases across 180 days)
   interface ActiveBatchRef {
     id: string;
     medicineId: string;
+    piecesPerStrip: number;
     sellingPrice: number;
     purchasePrice: number;
     quantity: number;
@@ -201,18 +205,22 @@ async function main() {
     });
 
     const purchaseItemsPayload = pickedMeds.map(({ med, spec }, idx) => {
-      const qty = spec.isLowStock
-        ? Math.max(4, Math.floor(spec.lowStockThreshold * 0.4))
+      const pps = med.piecesPerStrip;
+      const stripQty = spec.isLowStock
+        ? Math.max(2, Math.floor((med.lowStockThreshold / pps) * 0.4))
         : 60 + Math.floor(rand() * 80);
+      const pieceQty = stripQty * pps;
       const expiryDate = addDays(now, 210 + Math.floor(rand() * 480));
       const batchNumber = `B-${daysAgo}-${pIdx}${idx}`;
       return {
         medicineId: med.id,
+        piecesPerStrip: pps,
         batchNumber,
         expiryDate,
-        quantity: qty,
+        quantity: stripQty,
+        pieceQty,
         unitCost: spec.costPrice,
-        subtotal: Number((qty * spec.costPrice).toFixed(2)),
+        subtotal: Number((stripQty * spec.costPrice).toFixed(2)),
         sellingPrice: spec.sellingPrice,
       };
     });
@@ -249,8 +257,8 @@ async function main() {
           batchNumber: it.batchNumber,
           expiryDate: it.expiryDate,
           purchasePrice: it.unitCost,
-          initialQuantity: it.quantity,
-          quantity: it.quantity,
+          initialQuantity: it.pieceQty,
+          quantity: it.pieceQty,
           receivedAt: purchaseDate,
         },
       });
@@ -258,9 +266,10 @@ async function main() {
       list.push({
         id: batch.id,
         medicineId: it.medicineId,
+        piecesPerStrip: it.piecesPerStrip,
         sellingPrice: it.sellingPrice,
         purchasePrice: it.unitCost,
-        quantity: it.quantity,
+        quantity: it.pieceQty,
       });
       activeBatchesByMed.set(it.medicineId, list);
     }
@@ -342,6 +351,8 @@ async function main() {
       const saleItems: {
         medicineId: string;
         batchId: string;
+        unitMode: "PIECE" | "STRIP";
+        piecesDeducted: number;
         quantity: number;
         unitPrice: number;
         costPrice: number;
@@ -351,21 +362,29 @@ async function main() {
       for (let k = 0; k < itemTarget; k++) {
         const med = medicines[Math.floor(rand() * medicines.length)];
         const batches = activeBatchesByMed.get(med.id) ?? [];
-        const batch = batches.find((b) => b.quantity >= 2);
+        const pps = med.piecesPerStrip;
+        const unitMode = pps > 1 && rand() < 0.35 ? "PIECE" : med.unitType;
+        const unitPcs = unitMode === "STRIP" ? pps : 1;
+        const batch = batches.find((b) => b.quantity >= unitPcs);
         if (!batch) continue;
 
-        const qty = 1 + Math.floor(rand() * 3);
-        const take = Math.min(qty, batch.quantity);
+        const maxUnits = Math.floor(batch.quantity / unitPcs);
+        const takeUnits = Math.min(1 + Math.floor(rand() * 3), maxUnits);
+        const piecesDeducted = takeUnits * unitPcs;
         if (orderStatus !== OrderStatus.CANCELLED) {
-          batch.quantity -= take;
+          batch.quantity -= piecesDeducted;
         }
+        const unitPrice = unitMode === "STRIP" ? batch.sellingPrice : Number((batch.sellingPrice / pps).toFixed(2));
+        const costPrice = unitMode === "STRIP" ? batch.purchasePrice : Number((batch.purchasePrice / pps).toFixed(2));
         saleItems.push({
           medicineId: med.id,
           batchId: batch.id,
-          quantity: take,
-          unitPrice: batch.sellingPrice,
-          costPrice: batch.purchasePrice,
-          subtotal: Number((take * batch.sellingPrice).toFixed(2)),
+          unitMode,
+          piecesDeducted,
+          quantity: takeUnits,
+          unitPrice,
+          costPrice,
+          subtotal: Number((takeUnits * unitPrice).toFixed(2)),
         });
       }
 

@@ -44,16 +44,18 @@ export function MedicineForm({ categories, initialMedicine }: MedicineFormProps)
           sku: initialMedicine.sku,
           description: initialMedicine.description ?? "",
           unitType: initialMedicine.unitType,
+          piecesPerStrip: initialMedicine.piecesPerStrip,
           sellingPrice: initialMedicine.sellingPrice,
           imageUrl: initialMedicine.imageUrl ?? "",
           lowStockThreshold: initialMedicine.lowStockThreshold,
           isActive: initialMedicine.isActive,
           categoryId: initialMedicine.categoryId,
         }
-      : { unitType: "STRIP", lowStockThreshold: 20, isActive: true, categoryId: categories[0]?.id ?? "" },
+      : { unitType: "STRIP", piecesPerStrip: 10, lowStockThreshold: 20, isActive: true, categoryId: categories[0]?.id ?? "" },
   });
 
   const imageUrl = useWatch({ control, name: "imageUrl" });
+  const unitType = useWatch({ control, name: "unitType" });
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -108,6 +110,9 @@ export function MedicineForm({ categories, initialMedicine }: MedicineFormProps)
               {...register("categoryId")}
             />
             <Select label="Unit Type" options={UNIT_OPTIONS} error={errors.unitType?.message} {...register("unitType")} />
+            {unitType === "STRIP" && (
+              <Input label="Pieces per Strip" type="number" min={1} max={100} error={errors.piecesPerStrip?.message} {...register("piecesPerStrip")} />
+            )}
             <Input label="Selling Price (BDT)" type="number" step="0.01" error={errors.sellingPrice?.message} {...register("sellingPrice")} />
             <Input label="Low Stock Threshold" type="number" error={errors.lowStockThreshold?.message} {...register("lowStockThreshold")} />
           </div>

@@ -42,7 +42,7 @@ export function CheckoutForm({
       shippingAddress: defaultUser?.address ?? "",
       paymentMethod: "COD",
       deliveryZone: "INSIDE_DHAKA",
-      items: items.map((i) => ({ medicineId: i.medicineId, quantity: i.quantity })),
+      items: items.map((i) => ({ medicineId: i.medicineId, unitMode: i.unitMode, quantity: i.quantity })),
     },
   });
 
@@ -50,16 +50,14 @@ export function CheckoutForm({
   const deliveryZone = useWatch({ control, name: "deliveryZone" }) ?? "INSIDE_DHAKA";
 
   React.useEffect(() => {
-    setValue("items", items.map((i) => ({ medicineId: i.medicineId, quantity: i.quantity })));
+    setValue("items", items.map((i) => ({ medicineId: i.medicineId, unitMode: i.unitMode, quantity: i.quantity })));
   }, [items, setValue]);
 
   const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
   const tax = Number(((subtotal * taxRate) / 100).toFixed(2));
   const deliveryCharge =
     paymentMethod === "COD"
-      ? deliveryZone === "INSIDE_DHAKA"
-        ? codChargeInsideDhaka
-        : codChargeOutsideDhaka
+      ? (deliveryZone === "INSIDE_DHAKA" ? codChargeInsideDhaka : codChargeOutsideDhaka)
       : 0;
   const total = Number((subtotal + tax + deliveryCharge).toFixed(2));
 
@@ -76,7 +74,7 @@ export function CheckoutForm({
     const res = await fetch("/api/store/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...values, items: items.map((i) => ({ medicineId: i.medicineId, quantity: i.quantity })) }),
+      body: JSON.stringify({ ...values, items: items.map((i) => ({ medicineId: i.medicineId, unitMode: i.unitMode, quantity: i.quantity })) }),
     });
     const data = (await res.json()) as { invoiceNo?: string; gatewayUrl?: string | null; error?: string };
     if (!res.ok || !data.invoiceNo) {
@@ -136,15 +134,8 @@ export function CheckoutForm({
 
       <div className="lg:col-span-5">
         <CheckoutSummary
-          items={items}
-          currency={currency}
-          taxRate={taxRate}
-          paymentMethod={paymentMethod}
-          subtotal={subtotal}
-          tax={tax}
-          deliveryCharge={deliveryCharge}
-          total={total}
-          isSubmitting={isSubmitting}
+          items={items} currency={currency} taxRate={taxRate} paymentMethod={paymentMethod}
+          subtotal={subtotal} tax={tax} deliveryCharge={deliveryCharge} total={total} isSubmitting={isSubmitting}
         />
       </div>
     </form>

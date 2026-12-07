@@ -27,6 +27,16 @@ export function AdminSidebar({
 }: AdminSidebarProps) {
   const pathname = usePathname();
 
+  const allHrefs = ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href));
+  const isRouteActive = (href: string) => {
+    if (pathname === href) return true;
+    if (href === "/admin" || href === "/") return false;
+    if (!pathname.startsWith(`${href}/`)) return false;
+    return !allHrefs.some(
+      (other) => other !== href && other.length > href.length && (pathname === other || pathname.startsWith(`${other}/`))
+    );
+  };
+
   const navContent = (
     <div className="flex h-full flex-col border-r border-border bg-card">
       <div className="flex h-14 items-center justify-between border-b border-border px-4">
@@ -62,10 +72,7 @@ export function AdminSidebar({
               </p>
               {visibleItems.map((item) => {
                 const Icon = item.icon;
-                const isActive =
-                  item.href === "/admin"
-                    ? pathname === "/admin"
-                    : item.href !== "/" && pathname.startsWith(item.href);
+                const isActive = isRouteActive(item.href);
 
                 return (
                   <Link

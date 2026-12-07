@@ -32,6 +32,7 @@ export function mapMedicine(med: MedicineWithRelations): MedicineDTO {
     sku: med.sku,
     description: med.description,
     unitType: med.unitType,
+    piecesPerStrip: med.piecesPerStrip,
     sellingPrice: Number(med.sellingPrice),
     imageUrl: med.imageUrl,
     lowStockThreshold: med.lowStockThreshold,

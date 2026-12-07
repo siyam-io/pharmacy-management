@@ -5,6 +5,7 @@ import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
+import { Pagination } from "@/components/ui/pagination";
 import { downloadCsv } from "@/lib/csv";
 import { PaymentSourceChart } from "@/components/admin/reports/payment-source-chart";
 import { ProfitLossCards } from "@/components/admin/reports/profit-loss-cards";
@@ -21,10 +22,21 @@ export function ReportsManager({ initialReport }: ReportsManagerProps) {
   const [endDate, setEndDate] = React.useState(initialReport.endDate);
   const [activeTab, setActiveTab] = React.useState<ReportTab>("sales");
 
-  const fetchReport = async (from: string, to: string) => {
+  const fetchReport = async (
+    from: string,
+    to: string,
+    pages?: { salesPage?: number; purchasesPage?: number; expensesPage?: number }
+  ) => {
     setStartDate(from);
     setEndDate(to);
-    const res = await fetch(`/api/admin/reports?startDate=${from}&endDate=${to}`);
+    const params = new URLSearchParams({
+      startDate: from,
+      endDate: to,
+      salesPage: String(pages?.salesPage ?? (from !== startDate || to !== endDate ? 1 : report.sales.page)),
+      purchasesPage: String(pages?.purchasesPage ?? (from !== startDate || to !== endDate ? 1 : report.purchases.page)),
+      expensesPage: String(pages?.expensesPage ?? (from !== startDate || to !== endDate ? 1 : report.expenses.page)),
+    });
+    const res = await fetch(`/api/admin/reports?${params.toString()}`);
     if (res.ok) setReport((await res.json()) as ReportSummary);
   };
 
@@ -41,15 +53,17 @@ export function ReportsManager({ initialReport }: ReportsManagerProps) {
   const handleExportCsv = () => {
     if (activeTab === "sales") {
       downloadCsv(`sales-${startDate}-to-${endDate}.csv`, ["Invoice", "Source", "Customer", "Method", "Status", "Total", "Date"],
-        report.sales.map((s) => [s.invoiceNo, s.source, s.customerName, s.paymentMethod, s.paymentStatus, s.totalAmount, s.createdAt]));
+        report.sales.items.map((s) => [s.invoiceNo, s.source, s.customerName, s.paymentMethod, s.paymentStatus, s.totalAmount, s.createdAt]));
     } else if (activeTab === "purchases") {
       downloadCsv(`purchases-${startDate}-to-${endDate}.csv`, ["Invoice", "Supplier", "Items", "Total", "Date"],
-        report.purchases.map((p) => [p.invoiceNo, p.supplierName, p.itemCount, p.totalAmount, p.purchaseDate]));
+        report.purchases.items.map((p) => [p.invoiceNo, p.supplierName, p.itemCount, p.totalAmount, p.purchaseDate]));
     } else {
       downloadCsv(`expenses-${startDate}-to-${endDate}.csv`, ["Title", "Category", "Amount", "Date"],
-        report.expenses.map((e) => [e.title, e.category, e.amount, e.expenseDate]));
+        report.expenses.items.map((e) => [e.title, e.category, e.amount, e.expenseDate]));
     }
   };
+
+  const activePageData = report[activeTab];
 
   return (
     <div className="space-y-6">
@@ -79,12 +93,30 @@ export function ReportsManager({ initialReport }: ReportsManagerProps) {
       <div className="flex gap-2">
         {(["sales", "purchases", "expenses"] as ReportTab[]).map((tab) => (
           <Button key={tab} size="sm" variant={activeTab === tab ? "primary" : "outline"} onClick={() => setActiveTab(tab)}>
-            {tab.charAt(0).toUpperCase() + tab.slice(1)} ({report[tab].length})
+            {tab.charAt(0).toUpperCase() + tab.slice(1)} ({report[tab].total})
           </Button>
         ))}
       </div>
 
-      <ReportTables activeTab={activeTab} sales={report.sales} purchases={report.purchases} expenses={report.expenses} />
+      <ReportTables
+        activeTab={activeTab}
+        sales={report.sales.items}
+        purchases={report.purchases.items}
+        expenses={report.expenses.items}
+      />
+      <Pagination
+        page={activePageData.page}
+        totalPages={activePageData.totalPages}
+        total={activePageData.total}
+        limit={activePageData.limit}
+        onPageChange={(p) =>
+          void fetchReport(startDate, endDate, {
+            ...(activeTab === "sales" && { salesPage: p }),
+            ...(activeTab === "purchases" && { purchasesPage: p }),
+            ...(activeTab === "expenses" && { expensesPage: p }),
+          })
+        }
+      />
     </div>
   );
 }
