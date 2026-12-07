@@ -2,6 +2,10 @@
 
 A production-grade, full-stack Pharmacy Management, Point of Sale (POS), FEFO Inventory, Financial Analytics, and Online E-Commerce platform built with **Next.js 16.5 (App Router)**, **TypeScript**, **Tailwind CSS v4**, **Prisma ORM**, and **PostgreSQL**.
 
+**Live Production App:** https://siyam-pharmacy-management.vercel.app  
+**Storefront Catalog:** https://siyam-pharmacy-management.vercel.app/shop  
+**Admin Operations Console:** https://siyam-pharmacy-management.vercel.app/admin
+
 ---
 
 ## Key Capabilities
