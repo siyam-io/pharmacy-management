@@ -100,7 +100,7 @@ test.describe("05 - Storefront Customer Shopping Flow & Stock Rollback", () => {
     const medRes = await page.request.get("/api/store/medicines?pageSize=20");
     expect(medRes.ok()).toBeTruthy();
     const medData = (await medRes.json()) as {
-      items: Array<{ id: string; availableStock: number; unitType: string; piecesPerStrip: number }>;
+      items: Array<{ id: string; name: string; availableStock: number; unitType: string; piecesPerStrip: number }>;
     };
     const med = medData.items.find((m) => !m.name.startsWith("TestMed") && m.availableStock >= 20);
     expect(med).toBeTruthy();
