@@ -70,7 +70,12 @@ export function SaleDetailModal({ sale, onClose, onUpdated, onPrint }: SaleDetai
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Total Amount</p>
-            <p className="text-lg font-bold text-primary">{formatCurrency(sale.totalAmount)}</p>
+            <p className="text-lg font-semibold text-foreground tabular-nums">{formatCurrency(sale.totalAmount)}</p>
+            {sale.deliveryCharge > 0 && (
+              <p className="text-xs text-muted-foreground tabular-nums">
+                Includes {formatCurrency(sale.deliveryCharge)} ({sale.deliveryZone === "INSIDE_DHAKA" ? "Inside Dhaka" : "Outside Dhaka"})
+              </p>
+            )}
           </div>
         </div>
 

@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Trash2, Wallet } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -26,9 +25,9 @@ export function ExpenseTable({ expenses, canDelete, onDelete }: ExpenseTableProp
   if (expenses.length === 0) {
     return (
       <EmptyState
-        icon={<Wallet className="h-6 w-6" />}
+        icon={<Wallet className="h-5 w-5" strokeWidth={1.5} />}
         title="No expenses recorded"
-        description="Log pharmacy rent, utilities, salaries, and miscellaneous costs here."
+        description="Log pharmacy rent, utilities, salaries, and operational costs here."
       />
     );
   }
@@ -39,7 +38,7 @@ export function ExpenseTable({ expenses, canDelete, onDelete }: ExpenseTableProp
         <TableRow>
           <TableHead>Title</TableHead>
           <TableHead>Category</TableHead>
-          <TableHead>Amount</TableHead>
+          <TableHead className="text-right">Amount</TableHead>
           <TableHead>Date</TableHead>
           <TableHead>Recorded By</TableHead>
           {canDelete && <TableHead className="text-right">Action</TableHead>}
@@ -52,11 +51,11 @@ export function ExpenseTable({ expenses, canDelete, onDelete }: ExpenseTableProp
               <p className="font-medium text-foreground">{exp.title}</p>
               {exp.note && <p className="text-xs text-muted-foreground">{exp.note}</p>}
             </TableCell>
-            <TableCell><Badge variant="default">{exp.category}</Badge></TableCell>
-            <TableCell className="font-semibold text-destructive">
+            <TableCell className="text-xs text-muted-foreground">{exp.category}</TableCell>
+            <TableCell className="text-right font-medium text-destructive tabular-nums">
               {formatCurrency(exp.amount)}
             </TableCell>
-            <TableCell className="text-xs text-muted-foreground">
+            <TableCell className="text-xs text-muted-foreground tabular-nums">
               {new Date(exp.expenseDate).toLocaleDateString()}
             </TableCell>
             <TableCell className="text-muted-foreground">{exp.recordedByName}</TableCell>
@@ -68,7 +67,7 @@ export function ExpenseTable({ expenses, canDelete, onDelete }: ExpenseTableProp
                   onClick={() => onDelete(exp)}
                   className="text-destructive hover:text-destructive"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  Delete
                 </Button>
               </TableCell>
             )}

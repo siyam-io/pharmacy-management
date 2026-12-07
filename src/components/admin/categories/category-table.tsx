@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { FolderTree, Pencil, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { FolderTree } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -29,7 +28,7 @@ export function CategoryTable({
   if (categories.length === 0) {
     return (
       <EmptyState
-        icon={<FolderTree className="h-6 w-6" />}
+        icon={<FolderTree className="h-5 w-5" strokeWidth={1.5} />}
         title="No categories yet"
         description="Create medicine categories to organize your pharmacy catalog."
       />
@@ -43,7 +42,7 @@ export function CategoryTable({
           <TableHead>Name</TableHead>
           <TableHead>Slug</TableHead>
           <TableHead>Description</TableHead>
-          <TableHead>Medicines</TableHead>
+          <TableHead className="text-right">Medicines</TableHead>
           <TableHead className="text-right">Actions</TableHead>
         </TableRow>
       </TableHeader>
@@ -57,27 +56,21 @@ export function CategoryTable({
             <TableCell className="max-w-xs truncate text-muted-foreground">
               {cat.description ?? "—"}
             </TableCell>
-            <TableCell>
-              <Badge variant="info">{cat._count.medicines}</Badge>
+            <TableCell className="text-right font-medium tabular-nums">
+              {cat._count.medicines}
             </TableCell>
-            <TableCell>
-              <div className="flex justify-end gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onEdit(cat)}
-                  aria-label={`Edit ${cat.name}`}
-                >
-                  <Pencil className="h-4 w-4" />
+            <TableCell className="text-right">
+              <div className="flex justify-end gap-1">
+                <Button variant="ghost" size="sm" onClick={() => onEdit(cat)}>
+                  Edit
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => onDelete(cat)}
-                  aria-label={`Delete ${cat.name}`}
                   className="text-destructive hover:text-destructive"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  Delete
                 </Button>
               </div>
             </TableCell>

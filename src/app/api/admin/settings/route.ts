@@ -1,3 +1,4 @@
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { Role } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
@@ -15,7 +16,7 @@ export async function GET() {
   return NextResponse.json({ settings });
 }
 
-export async function PUT(request: Request) {
+async function handleUpdate(request: Request) {
   const auth = await requireRole([Role.ADMIN]);
   if (auth.error) return auth.error;
 
@@ -31,6 +32,9 @@ export async function PUT(request: Request) {
     }
 
     const settings = await updateSystemSettings(parsed.data);
+    revalidateTag("system-settings", "max");
+    revalidatePath("/", "layout");
+    revalidatePath("/admin", "layout");
     return NextResponse.json({ settings });
   } catch {
     return NextResponse.json(
@@ -38,4 +42,12 @@ export async function PUT(request: Request) {
       { status: 500 }
     );
   }
+}
+
+export async function PUT(request: Request) {
+  return handleUpdate(request);
+}
+
+export async function PATCH(request: Request) {
+  return handleUpdate(request);
 }

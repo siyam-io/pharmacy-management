@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Boxes, SlidersHorizontal } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Boxes } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -22,21 +21,19 @@ interface BatchTableProps {
 }
 
 function getBatchStatus(expiryIso: string) {
-  const now = new Date();
-  const expiry = new Date(expiryIso);
-  const diffDays = (expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
-  if (diffDays <= 0) return { label: "Expired", variant: "danger" as const };
-  if (diffDays <= 30) return { label: "Expiring Soon", variant: "warning" as const };
-  return { label: "Healthy", variant: "success" as const };
+  const diffDays = (new Date(expiryIso).getTime() - Date.now()) / 86400000;
+  if (diffDays <= 0) return { label: "Expired", dot: "bg-destructive", text: "text-destructive" };
+  if (diffDays <= 30) return { label: "Expiring Soon", dot: "bg-amber-500", text: "text-amber-700 dark:text-amber-400" };
+  return { label: "Healthy", dot: "bg-primary", text: "text-foreground" };
 }
 
 export function BatchTable({ batches, onAdjust }: BatchTableProps) {
   if (batches.length === 0) {
     return (
       <EmptyState
-        icon={<Boxes className="h-6 w-6" />}
+        icon={<Boxes className="h-5 w-5" strokeWidth={1.5} />}
         title="No matching batches"
-        description="No medicine batches match the selected filter."
+        description="No medicine batches match the selected search or status filter."
       />
     );
   }
@@ -50,9 +47,9 @@ export function BatchTable({ batches, onAdjust }: BatchTableProps) {
           <TableHead>Supplier</TableHead>
           <TableHead>Expiry</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead>Cost</TableHead>
-          <TableHead>Qty</TableHead>
-          <TableHead className="text-right">Adjust</TableHead>
+          <TableHead className="text-right">Cost</TableHead>
+          <TableHead className="text-right">Qty</TableHead>
+          <TableHead className="text-right">Action</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -68,19 +65,24 @@ export function BatchTable({ batches, onAdjust }: BatchTableProps) {
               <TableCell className="text-muted-foreground">
                 {b.supplierName ?? "Manual"}
               </TableCell>
-              <TableCell className="text-xs">
+              <TableCell className="text-xs tabular-nums">
                 {new Date(b.expiryDate).toLocaleDateString()}
               </TableCell>
-              <TableCell>
-                <Badge variant={status.variant}>{status.label}</Badge>
+              <TableCell className="text-xs">
+                <span className={`inline-flex items-center gap-1.5 ${status.text}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
+                  {status.label}
+                </span>
               </TableCell>
-              <TableCell>{formatCurrency(b.purchasePrice)}</TableCell>
-              <TableCell className="font-semibold">
+              <TableCell className="text-right tabular-nums">
+                {formatCurrency(b.purchasePrice)}
+              </TableCell>
+              <TableCell className="text-right font-medium tabular-nums">
                 {b.quantity} / {b.initialQuantity}
               </TableCell>
               <TableCell className="text-right">
                 <Button variant="ghost" size="sm" onClick={() => onAdjust(b)}>
-                  <SlidersHorizontal className="h-4 w-4" />
+                  Adjust
                 </Button>
               </TableCell>
             </TableRow>

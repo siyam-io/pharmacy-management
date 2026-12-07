@@ -56,7 +56,7 @@ export default function LoginPage() {
 
   return (
     <AuthCard
-      title="Sign in to MedCare"
+      title="Sign in to Account"
       description="Enter your credentials to access your account or pharmacy dashboard."
       footer={
         <>

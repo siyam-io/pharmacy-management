@@ -1,7 +1,15 @@
 import crypto from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { PurchaseInput } from "@/lib/validations/purchase";
 import type { PurchaseDTO } from "@/types/inventory";
+import type { PaginatedResult } from "@/types/pagination";
+
+export interface PurchaseListQuery {
+  search?: string;
+  page?: number;
+  limit?: number;
+}
 
 function generateInvoiceNo(): string {
   const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
@@ -9,27 +17,42 @@ function generateInvoiceNo(): string {
   return `PUR-${datePart}-${randomPart}`;
 }
 
-export async function listPurchases(): Promise<PurchaseDTO[]> {
-  const rows = await prisma.purchase.findMany({
-    include: {
-      supplier: { select: { name: true } },
-      createdBy: { select: { name: true } },
-      _count: { select: { items: true } },
-    },
-    orderBy: { purchaseDate: "desc" },
-  });
+export async function listPurchases(
+  query: PurchaseListQuery = {}
+): Promise<PaginatedResult<PurchaseDTO>> {
+  const page = Math.max(1, query.page ?? 1);
+  const limit = Math.min(100, Math.max(1, query.limit ?? 15));
+  const q = query.search?.trim();
 
-  return rows.map((p) => ({
-    id: p.id,
-    invoiceNo: p.invoiceNo,
-    supplierId: p.supplierId,
-    supplierName: p.supplier.name,
-    totalAmount: Number(p.totalAmount),
-    note: p.note,
-    purchaseDate: p.purchaseDate.toISOString(),
-    createdByName: p.createdBy.name,
-    itemCount: p._count.items,
-  }));
+  const where: Prisma.PurchaseWhereInput = q
+    ? {
+        OR: [
+          { invoiceNo: { contains: q, mode: "insensitive" } },
+          { supplier: { name: { contains: q, mode: "insensitive" } } },
+        ],
+      }
+    : {};
+
+  const [rows, total] = await prisma.$transaction([
+    prisma.purchase.findMany({
+      where,
+      include: { supplier: { select: { name: true } }, createdBy: { select: { name: true } }, _count: { select: { items: true } } },
+      orderBy: { purchaseDate: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.purchase.count({ where }),
+  ]);
+
+  return {
+    items: rows.map((p) => ({
+      id: p.id, invoiceNo: p.invoiceNo, supplierId: p.supplierId,
+      supplierName: p.supplier.name, totalAmount: Number(p.totalAmount),
+      note: p.note, purchaseDate: p.purchaseDate.toISOString(),
+      createdByName: p.createdBy.name, itemCount: p._count.items,
+    })),
+    total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)),
+  };
 }
 
 export async function createPurchase(
@@ -83,14 +106,9 @@ export async function createPurchase(
   });
 
   return {
-    id: created.id,
-    invoiceNo: created.invoiceNo,
-    supplierId: created.supplierId,
-    supplierName: created.supplier.name,
-    totalAmount: Number(created.totalAmount),
-    note: created.note,
-    purchaseDate: created.purchaseDate.toISOString(),
-    createdByName: created.createdBy.name,
-    itemCount: created._count.items,
+    id: created.id, invoiceNo: created.invoiceNo, supplierId: created.supplierId,
+    supplierName: created.supplier.name, totalAmount: Number(created.totalAmount),
+    note: created.note, purchaseDate: created.purchaseDate.toISOString(),
+    createdByName: created.createdBy.name, itemCount: created._count.items,
   };
 }

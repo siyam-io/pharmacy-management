@@ -79,3 +79,20 @@ export async function deductStockFEFO(
 
   return { allocations, subtotal };
 }
+
+export async function restoreStockFromSale(
+  tx: Prisma.TransactionClient,
+  saleId: string
+): Promise<void> {
+  const saleItems = await tx.saleItem.findMany({
+    where: { saleId },
+    select: { batchId: true, quantity: true },
+  });
+
+  for (const item of saleItems) {
+    await tx.medicineBatch.update({
+      where: { id: item.batchId },
+      data: { quantity: { increment: item.quantity } },
+    });
+  }
+}

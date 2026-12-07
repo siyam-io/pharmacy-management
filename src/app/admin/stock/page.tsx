@@ -7,15 +7,15 @@ import { StockManager } from "@/components/admin/stock/stock-manager";
 
 async function StockContent() {
   await connection();
-  const [batches, medData, suppliers] = await Promise.all([
-    listBatches("all"),
-    listMedicines({ page: 1, pageSize: 50 }),
+  const [initialData, medData, suppliers] = await Promise.all([
+    listBatches({ status: "all", page: 1, limit: 15 }),
+    listMedicines({ page: 1, limit: 100 }),
     listSuppliers(),
   ]);
 
   return (
     <StockManager
-      initialBatches={batches}
+      initialData={initialData}
       medicines={medData.items}
       suppliers={suppliers}
     />
@@ -25,7 +25,7 @@ async function StockContent() {
 export default function AdminStockPage() {
   return (
     <React.Suspense
-      fallback={<div className="h-64 animate-pulse rounded-xl border border-border bg-card" />}
+      fallback={<div className="h-64 animate-pulse rounded-lg border border-border bg-card" />}
     >
       <StockContent />
     </React.Suspense>

@@ -11,59 +11,46 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
 import { MedicineTable } from "@/components/admin/medicines/medicine-table";
 import type { CategoryDTO, MedicineDTO } from "@/types/inventory";
+import type { PaginatedResult } from "@/types/pagination";
 
 interface MedicineManagerProps {
-  initialItems: MedicineDTO[];
-  initialTotalPages: number;
+  initialData: PaginatedResult<MedicineDTO>;
   categories: CategoryDTO[];
 }
 
-export function MedicineManager({
-  initialItems,
-  initialTotalPages,
-  categories,
-}: MedicineManagerProps) {
-  const [items, setItems] = React.useState<MedicineDTO[]>(initialItems);
+export function MedicineManager({ initialData, categories }: MedicineManagerProps) {
+  const [data, setData] = React.useState<PaginatedResult<MedicineDTO>>(initialData);
   const [search, setSearch] = React.useState("");
   const [categoryId, setCategoryId] = React.useState("");
-  const [page, setPage] = React.useState(1);
-  const [totalPages, setTotalPages] = React.useState(initialTotalPages);
+  const [unitType, setUnitType] = React.useState("");
+  const [stockStatus, setStockStatus] = React.useState("all");
 
   const fetchMedicines = React.useCallback(
-    async (nextSearch: string, nextCat: string, nextPage: number) => {
+    async (q: string, cat: string, unit: string, stock: string, p: number) => {
       const params = new URLSearchParams();
-      if (nextSearch) params.set("search", nextSearch);
-      if (nextCat) params.set("categoryId", nextCat);
-      params.set("page", String(nextPage));
+      if (q) params.set("search", q);
+      if (cat) params.set("categoryId", cat);
+      if (unit) params.set("unitType", unit);
+      if (stock && stock !== "all") params.set("stockStatus", stock);
+      params.set("page", String(p));
+      params.set("limit", String(initialData.limit));
 
       const res = await fetch(`/api/admin/medicines?${params.toString()}`);
-      if (res.ok) {
-        const data = (await res.json()) as {
-          items: MedicineDTO[];
-          totalPages: number;
-        };
-        setItems(data.items);
-        setTotalPages(data.totalPages);
-      }
+      if (res.ok) setData((await res.json()) as PaginatedResult<MedicineDTO>);
     },
-    []
+    [initialData.limit]
   );
 
   const handleDelete = async (med: MedicineDTO) => {
     const res = await fetch(`/api/admin/medicines/${med.id}`, { method: "DELETE" });
-    const data = (await res.json()) as { error?: string };
+    const body = (await res.json()) as { error?: string };
     if (!res.ok) {
-      toast.error(data.error ?? "Failed to delete medicine");
+      toast.error(body.error ?? "Failed to delete medicine");
       return;
     }
     toast.success(`${med.name} removed or deactivated`);
-    await fetchMedicines(search, categoryId, page);
+    await fetchMedicines(search, categoryId, unitType, stockStatus, data.page);
   };
-
-  const categoryOptions = [
-    { label: "All Categories", value: "" },
-    ...categories.map((c) => ({ label: c.name, value: c.id })),
-  ];
 
   return (
     <div className="space-y-6">
@@ -73,45 +60,42 @@ export function MedicineManager({
         action={
           <Link href="/admin/medicines/new">
             <Button>
-              <Plus className="h-4 w-4" />
-              Add Medicine
+              <Plus className="h-4 w-4" strokeWidth={1.5} /> Add Medicine
             </Button>
           </Link>
         }
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <SearchInput
           value={search}
-          onChange={(val) => {
-            setSearch(val);
-            setPage(1);
-            void fetchMedicines(val, categoryId, 1);
-          }}
-          placeholder="Search name, generic, or SKU..."
+          onChange={(val) => { setSearch(val); void fetchMedicines(val, categoryId, unitType, stockStatus, 1); }}
+          placeholder="Search name, generic, SKU, manufacturer..."
         />
-        <div className="w-full sm:w-56">
-          <Select
-            options={categoryOptions}
-            value={categoryId}
-            onChange={(e) => {
-              const nextCat = e.target.value;
-              setCategoryId(nextCat);
-              setPage(1);
-              void fetchMedicines(search, nextCat, 1);
-            }}
-          />
-        </div>
+        <Select
+          options={[{ label: "All Categories", value: "" }, ...categories.map((c) => ({ label: c.name, value: c.id }))]}
+          value={categoryId}
+          onChange={(e) => { setCategoryId(e.target.value); void fetchMedicines(search, e.target.value, unitType, stockStatus, 1); }}
+        />
+        <Select
+          options={[{ label: "All Units", value: "" }, { label: "Strip", value: "STRIP" }, { label: "Piece", value: "PIECE" }]}
+          value={unitType}
+          onChange={(e) => { setUnitType(e.target.value); void fetchMedicines(search, categoryId, e.target.value, stockStatus, 1); }}
+        />
+        <Select
+          options={[{ label: "All Stock States", value: "all" }, { label: "In Stock", value: "in_stock" }, { label: "Low Stock", value: "low_stock" }, { label: "Out of Stock", value: "out_of_stock" }]}
+          value={stockStatus}
+          onChange={(e) => { setStockStatus(e.target.value); void fetchMedicines(search, categoryId, unitType, e.target.value, 1); }}
+        />
       </div>
 
-      <MedicineTable medicines={items} onDelete={handleDelete} />
+      <MedicineTable medicines={data.items} onDelete={handleDelete} />
       <Pagination
-        page={page}
-        totalPages={totalPages}
-        onPageChange={(nextPage) => {
-          setPage(nextPage);
-          void fetchMedicines(search, categoryId, nextPage);
-        }}
+        page={data.page}
+        totalPages={data.totalPages}
+        total={data.total}
+        limit={data.limit}
+        onPageChange={(p) => void fetchMedicines(search, categoryId, unitType, stockStatus, p)}
       />
     </div>
   );

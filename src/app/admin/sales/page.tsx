@@ -6,24 +6,18 @@ import { SalesManager } from "@/components/admin/sales/sales-manager";
 
 async function SalesContent() {
   await connection();
-  const [salesData, settings] = await Promise.all([
-    listSales({ page: 1, pageSize: 12 }),
+  const [initialData, settings] = await Promise.all([
+    listSales({ page: 1, limit: 15 }),
     getSystemSettings(),
   ]);
 
-  return (
-    <SalesManager
-      initialSales={salesData.items}
-      initialTotalPages={salesData.totalPages}
-      settings={settings}
-    />
-  );
+  return <SalesManager initialData={initialData} settings={settings} />;
 }
 
 export default function AdminSalesPage() {
   return (
     <React.Suspense
-      fallback={<div className="h-64 animate-pulse rounded-xl border border-border bg-card" />}
+      fallback={<div className="h-64 animate-pulse rounded-lg border border-border bg-card" />}
     >
       <SalesContent />
     </React.Suspense>

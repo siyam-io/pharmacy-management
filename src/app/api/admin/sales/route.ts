@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { OrderStatus, PaymentStatus, Role, SaleSource } from "@prisma/client";
+import { OrderStatus, PaymentMethod, PaymentStatus, Role, SaleSource } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
+import { parsePaginationParams } from "@/lib/pagination";
 import { posSaleSchema } from "@/lib/validations/sale";
 import { createPosSale, listSales } from "@/services/sale.service";
 
@@ -10,13 +11,16 @@ export async function GET(request: Request) {
   if (auth.error) return auth.error;
 
   const { searchParams } = new URL(request.url);
+  const { page, limit } = parsePaginationParams(searchParams, 15);
+
   const data = await listSales({
     search: searchParams.get("search") ?? undefined,
     source: (searchParams.get("source") as SaleSource | null) ?? undefined,
+    paymentMethod: (searchParams.get("paymentMethod") as PaymentMethod | null) ?? undefined,
     paymentStatus: (searchParams.get("paymentStatus") as PaymentStatus | null) ?? undefined,
     orderStatus: (searchParams.get("orderStatus") as OrderStatus | null) ?? undefined,
-    page: Number(searchParams.get("page") ?? 1),
-    pageSize: Number(searchParams.get("pageSize") ?? 12),
+    page,
+    limit,
   });
 
   return NextResponse.json(data);

@@ -1,6 +1,6 @@
 import * as React from "react";
 import Link from "next/link";
-import { Stethoscope } from "lucide-react";
+import { BrandIcon } from "@/components/ui/brand-icon";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
@@ -21,13 +21,11 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
       <div className="w-full max-w-md space-y-6">
         <Link
           href="/"
-          className="flex items-center justify-center gap-2.5 text-foreground"
+          className="flex items-center justify-center gap-3 text-foreground"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <Stethoscope className="h-5 w-5" />
-          </span>
+          <BrandIcon size={36} />
           <div className="text-left">
-            <p className="text-lg font-bold leading-none">MedCare Pharmacy</p>
+            <p className="text-lg font-semibold leading-none tracking-tight">Pharmacy Portal</p>
             <p className="text-xs text-muted-foreground">
               Management & E-Commerce
             </p>

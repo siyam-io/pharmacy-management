@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Role } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
+import { parsePaginationParams } from "@/lib/pagination";
 import { customerCreateSchema } from "@/lib/validations/customer";
 import { createCustomer, listCustomers } from "@/services/customer.service";
 
@@ -10,8 +11,14 @@ export async function GET(request: Request) {
   if (auth.error) return auth.error;
 
   const { searchParams } = new URL(request.url);
-  const customers = await listCustomers(searchParams.get("search") ?? undefined);
-  return NextResponse.json({ customers });
+  const { page, limit } = parsePaginationParams(searchParams, 15);
+  const data = await listCustomers({
+    search: searchParams.get("search") ?? undefined,
+    page,
+    limit,
+  });
+
+  return NextResponse.json(data);
 }
 
 export async function POST(request: Request) {

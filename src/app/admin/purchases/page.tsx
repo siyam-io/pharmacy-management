@@ -7,15 +7,15 @@ import { PurchaseManager } from "@/components/admin/purchases/purchase-manager";
 
 async function PurchasesContent() {
   await connection();
-  const [purchases, suppliers, medData] = await Promise.all([
-    listPurchases(),
+  const [initialData, suppliers, medData] = await Promise.all([
+    listPurchases({ page: 1, limit: 15 }),
     listSuppliers(),
-    listMedicines({ page: 1, pageSize: 50 }),
+    listMedicines({ page: 1, limit: 100 }),
   ]);
 
   return (
     <PurchaseManager
-      initialPurchases={purchases}
+      initialData={initialData}
       initialSuppliers={suppliers}
       medicines={medData.items}
     />
@@ -25,7 +25,7 @@ async function PurchasesContent() {
 export default function AdminPurchasesPage() {
   return (
     <React.Suspense
-      fallback={<div className="h-64 animate-pulse rounded-xl border border-border bg-card" />}
+      fallback={<div className="h-64 animate-pulse rounded-lg border border-border bg-card" />}
     >
       <PurchasesContent />
     </React.Suspense>

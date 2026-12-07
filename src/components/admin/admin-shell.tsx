@@ -7,16 +7,20 @@ import type { SafeUser } from "@/types/auth";
 
 interface AdminShellProps {
   user: SafeUser;
+  pharmacyName: string;
+  logoUrl: string | null;
   children: React.ReactNode;
 }
 
-export function AdminShell({ user, children }: AdminShellProps) {
+export function AdminShell({ user, pharmacyName, logoUrl, children }: AdminShellProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       <AdminSidebar
         userRole={user.role}
+        pharmacyName={pharmacyName}
+        logoUrl={logoUrl}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
       />

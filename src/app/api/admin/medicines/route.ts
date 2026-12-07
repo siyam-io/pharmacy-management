@@ -1,20 +1,32 @@
 import { NextResponse } from "next/server";
-import { Role } from "@prisma/client";
+import { Role, type UnitType } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
+import { parsePaginationParams } from "@/lib/pagination";
 import { medicineSchema } from "@/lib/validations/medicine";
-import { createMedicine, listMedicines } from "@/services/medicine.service";
+import {
+  createMedicine,
+  listMedicines,
+  type MedicineStockStatus,
+} from "@/services/medicine.service";
 
 export async function GET(request: Request) {
   const auth = await requireRole([Role.ADMIN, Role.PHARMACIST, Role.STAFF]);
   if (auth.error) return auth.error;
 
   const { searchParams } = new URL(request.url);
+  const { page, limit } = parsePaginationParams(
+    searchParams,
+    Number(searchParams.get("pageSize") ?? 15)
+  );
+
   const data = await listMedicines({
     search: searchParams.get("search") ?? undefined,
     categoryId: searchParams.get("categoryId") ?? undefined,
-    page: Number(searchParams.get("page") ?? 1),
-    pageSize: Number(searchParams.get("pageSize") ?? 12),
+    unitType: (searchParams.get("unitType") as UnitType | null) ?? undefined,
+    stockStatus: (searchParams.get("stockStatus") as MedicineStockStatus | null) ?? undefined,
+    page,
+    limit,
   });
 
   return NextResponse.json(data);

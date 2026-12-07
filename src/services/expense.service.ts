@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ServiceError } from "@/lib/errors";
 import type { ExpenseInput } from "@/lib/validations/expense";
+import type { PaginatedResult } from "@/types/pagination";
 import type { ExpenseDTO } from "@/types/sales";
 
 export interface ExpenseQuery {
@@ -9,10 +10,17 @@ export interface ExpenseQuery {
   category?: string;
   from?: string;
   to?: string;
+  page?: number;
+  limit?: number;
 }
 
-export async function listExpenses(query: ExpenseQuery = {}) {
+export async function listExpenses(
+  query: ExpenseQuery = {}
+): Promise<PaginatedResult<ExpenseDTO> & { totalAmount: number }> {
+  const page = Math.max(1, query.page ?? 1);
+  const limit = Math.min(100, Math.max(1, query.limit ?? 15));
   const q = query.search?.trim();
+
   const where: Prisma.ExpenseWhereInput = {
     ...(query.category && { category: query.category }),
     ...(q && { title: { contains: q, mode: "insensitive" } }),
@@ -24,24 +32,34 @@ export async function listExpenses(query: ExpenseQuery = {}) {
     }),
   };
 
-  const rows = await prisma.expense.findMany({
-    where,
-    include: { recordedBy: { select: { name: true } } },
-    orderBy: { expenseDate: "desc" },
-  });
+  const [rows, total, agg] = await prisma.$transaction([
+    prisma.expense.findMany({
+      where,
+      include: { recordedBy: { select: { name: true } } },
+      orderBy: { expenseDate: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.expense.count({ where }),
+    prisma.expense.aggregate({ where, _sum: { amount: true } }),
+  ]);
 
-  const expenses: ExpenseDTO[] = rows.map((e) => ({
-    id: e.id,
-    title: e.title,
-    category: e.category,
-    amount: Number(e.amount),
-    expenseDate: e.expenseDate.toISOString(),
-    note: e.note,
-    recordedByName: e.recordedBy.name,
-  }));
-
-  const totalAmount = expenses.reduce((sum, e) => sum + e.amount, 0);
-  return { expenses, totalAmount };
+  return {
+    items: rows.map((e) => ({
+      id: e.id,
+      title: e.title,
+      category: e.category,
+      amount: Number(e.amount),
+      expenseDate: e.expenseDate.toISOString(),
+      note: e.note,
+      recordedByName: e.recordedBy.name,
+    })),
+    total,
+    page,
+    limit,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+    totalAmount: Number(agg._sum.amount ?? 0),
+  };
 }
 
 export async function createExpense(

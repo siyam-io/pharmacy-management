@@ -1,43 +1,51 @@
 "use client";
 
 import * as React from "react";
-import { Building2, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
+import { Pagination } from "@/components/ui/pagination";
+import { SearchInput } from "@/components/ui/search-input";
 import { PurchaseFormModal } from "@/components/admin/purchases/purchase-form-modal";
 import { PurchaseTable } from "@/components/admin/purchases/purchase-table";
 import { SupplierFormModal } from "@/components/admin/purchases/supplier-form-modal";
 import type { MedicineDTO, PurchaseDTO, SupplierDTO } from "@/types/inventory";
+import type { PaginatedResult } from "@/types/pagination";
 
 interface PurchaseManagerProps {
-  initialPurchases: PurchaseDTO[];
+  initialData: PaginatedResult<PurchaseDTO>;
   initialSuppliers: SupplierDTO[];
   medicines: MedicineDTO[];
 }
 
 export function PurchaseManager({
-  initialPurchases,
+  initialData,
   initialSuppliers,
   medicines,
 }: PurchaseManagerProps) {
-  const [purchases, setPurchases] = React.useState<PurchaseDTO[]>(initialPurchases);
+  const [data, setData] = React.useState<PaginatedResult<PurchaseDTO>>(initialData);
   const [suppliers, setSuppliers] = React.useState<SupplierDTO[]>(initialSuppliers);
+  const [search, setSearch] = React.useState("");
   const [purchaseModalOpen, setPurchaseModalOpen] = React.useState(false);
   const [supplierModalOpen, setSupplierModalOpen] = React.useState(false);
 
-  const refreshPurchases = async () => {
-    const res = await fetch("/api/admin/purchases");
-    if (res.ok) {
-      const data = (await res.json()) as { purchases: PurchaseDTO[] };
-      setPurchases(data.purchases);
-    }
-  };
+  const loadPurchases = React.useCallback(
+    async (q: string, p: number) => {
+      const params = new URLSearchParams();
+      if (q) params.set("search", q);
+      params.set("page", String(p));
+      params.set("limit", String(initialData.limit));
+      const res = await fetch(`/api/admin/purchases?${params.toString()}`);
+      if (res.ok) setData((await res.json()) as PaginatedResult<PurchaseDTO>);
+    },
+    [initialData.limit]
+  );
 
   const refreshSuppliers = async () => {
     const res = await fetch("/api/admin/suppliers");
     if (res.ok) {
-      const data = (await res.json()) as { suppliers: SupplierDTO[] };
-      setSuppliers(data.suppliers);
+      const body = (await res.json()) as { suppliers: SupplierDTO[] };
+      setSuppliers(body.suppliers);
     }
   };
 
@@ -49,18 +57,29 @@ export function PurchaseManager({
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setSupplierModalOpen(true)}>
-              <Building2 className="h-4 w-4" />
               Add Supplier
             </Button>
             <Button onClick={() => setPurchaseModalOpen(true)}>
-              <Plus className="h-4 w-4" />
-              New Purchase
+              <Plus className="h-4 w-4" strokeWidth={1.5} /> New Purchase
             </Button>
           </div>
         }
       />
 
-      <PurchaseTable purchases={purchases} />
+      <SearchInput
+        value={search}
+        onChange={(val) => { setSearch(val); void loadPurchases(val, 1); }}
+        placeholder="Search invoice # or supplier..."
+      />
+
+      <PurchaseTable purchases={data.items} />
+      <Pagination
+        page={data.page}
+        totalPages={data.totalPages}
+        total={data.total}
+        limit={data.limit}
+        onPageChange={(p) => void loadPurchases(search, p)}
+      />
 
       <SupplierFormModal
         isOpen={supplierModalOpen}
@@ -73,7 +92,7 @@ export function PurchaseManager({
         onClose={() => setPurchaseModalOpen(false)}
         suppliers={suppliers}
         medicines={medicines}
-        onSaved={refreshPurchases}
+        onSaved={() => void loadPurchases(search, 1)}
       />
     </div>
   );

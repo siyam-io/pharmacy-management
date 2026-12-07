@@ -1,8 +1,27 @@
+import type { SystemSetting } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type {
   SystemSettingsDTO,
   SystemSettingsInput,
 } from "@/lib/validations/settings";
+
+function mapSettings(setting: SystemSetting): SystemSettingsDTO {
+  return {
+    id: setting.id,
+    pharmacyName: setting.pharmacyName,
+    tagline: setting.tagline,
+    phone: setting.phone,
+    email: setting.email,
+    address: setting.address,
+    logoUrl: setting.logoUrl,
+    faviconUrl: setting.faviconUrl,
+    operatingHours: setting.operatingHours,
+    currency: setting.currency,
+    taxRate: Number(setting.taxRate),
+    codChargeInsideDhaka: Number(setting.codChargeInsideDhaka),
+    codChargeOutsideDhaka: Number(setting.codChargeOutsideDhaka),
+  };
+}
 
 export async function getSystemSettings(): Promise<SystemSettingsDTO> {
   let setting = await prisma.systemSetting.findFirst();
@@ -12,22 +31,16 @@ export async function getSystemSettings(): Promise<SystemSettingsDTO> {
       data: {
         pharmacyName: "MedCare Pharmacy",
         tagline: "Trusted Healthcare & Genuine Medicines",
+        operatingHours: "Sat - Thu, 9:00 AM - 10:00 PM",
         currency: "BDT",
         taxRate: 0,
+        codChargeInsideDhaka: 60,
+        codChargeOutsideDhaka: 120,
       },
     });
   }
 
-  return {
-    id: setting.id,
-    pharmacyName: setting.pharmacyName,
-    tagline: setting.tagline,
-    phone: setting.phone,
-    email: setting.email,
-    address: setting.address,
-    currency: setting.currency,
-    taxRate: Number(setting.taxRate),
-  };
+  return mapSettings(setting);
 }
 
 export async function updateSystemSettings(
@@ -40,22 +53,18 @@ export async function updateSystemSettings(
     phone: input.phone || null,
     email: input.email || null,
     address: input.address || null,
+    logoUrl: input.logoUrl || null,
+    faviconUrl: input.faviconUrl || null,
+    operatingHours: input.operatingHours,
     currency: input.currency,
     taxRate: input.taxRate,
+    codChargeInsideDhaka: input.codChargeInsideDhaka,
+    codChargeOutsideDhaka: input.codChargeOutsideDhaka,
   };
 
   const saved = existing
     ? await prisma.systemSetting.update({ where: { id: existing.id }, data })
     : await prisma.systemSetting.create({ data });
 
-  return {
-    id: saved.id,
-    pharmacyName: saved.pharmacyName,
-    tagline: saved.tagline,
-    phone: saved.phone,
-    email: saved.email,
-    address: saved.address,
-    currency: saved.currency,
-    taxRate: Number(saved.taxRate),
-  };
+  return mapSettings(saved);
 }

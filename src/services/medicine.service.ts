@@ -1,58 +1,77 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma, type UnitType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ServiceError } from "@/lib/errors";
 import { mapMedicine, MEDICINE_INCLUDE } from "@/lib/mappers/medicine.mapper";
 import { slugify } from "@/lib/utils";
 import type { MedicineInput } from "@/lib/validations/medicine";
 import type { MedicineDTO } from "@/types/inventory";
+import type { PaginatedResult } from "@/types/pagination";
+
+export type MedicineStockStatus = "all" | "in_stock" | "low_stock" | "out_of_stock";
 
 interface MedicineQuery {
   search?: string;
   categoryId?: string;
+  unitType?: UnitType;
+  stockStatus?: MedicineStockStatus;
   page?: number;
+  limit?: number;
   pageSize?: number;
 }
 
-export async function listMedicines(query: MedicineQuery = {}) {
+async function getMedicineIdsByStockStatus(status: MedicineStockStatus): Promise<string[]> {
+  const having =
+    status === "out_of_stock"
+      ? Prisma.sql`COALESCE(SUM(b."quantity"), 0) = 0`
+      : status === "low_stock"
+        ? Prisma.sql`COALESCE(SUM(b."quantity"), 0) > 0 AND COALESCE(SUM(b."quantity"), 0) <= m."lowStockThreshold"`
+        : Prisma.sql`COALESCE(SUM(b."quantity"), 0) > m."lowStockThreshold"`;
+
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT m."id" FROM "Medicine" m
+    LEFT JOIN "MedicineBatch" b
+      ON b."medicineId" = m."id" AND b."expiryDate" > NOW() AND b."quantity" > 0
+    GROUP BY m."id", m."lowStockThreshold"
+    HAVING ${having}
+  `;
+  return rows.map((r) => r.id);
+}
+
+export async function listMedicines(
+  query: MedicineQuery = {}
+): Promise<PaginatedResult<MedicineDTO>> {
   const page = Math.max(1, query.page ?? 1);
-  const pageSize = Math.min(50, Math.max(1, query.pageSize ?? 12));
+  const limit = Math.min(100, Math.max(1, query.limit ?? query.pageSize ?? 15));
   const search = query.search?.trim();
+  const statusIds =
+    query.stockStatus && query.stockStatus !== "all"
+      ? await getMedicineIdsByStockStatus(query.stockStatus)
+      : null;
 
   const where: Prisma.MedicineWhereInput = {
     ...(query.categoryId && { categoryId: query.categoryId }),
+    ...(query.unitType && { unitType: query.unitType }),
+    ...(statusIds !== null && { id: { in: statusIds } }),
     ...(search && {
       OR: [
         { name: { contains: search, mode: "insensitive" } },
         { genericName: { contains: search, mode: "insensitive" } },
         { sku: { contains: search, mode: "insensitive" } },
+        { manufacturer: { contains: search, mode: "insensitive" } },
       ],
     }),
   };
 
-  const [total, items] = await Promise.all([
+  const [items, total] = await prisma.$transaction([
+    prisma.medicine.findMany({ where, include: MEDICINE_INCLUDE, orderBy: { createdAt: "desc" }, skip: (page - 1) * limit, take: limit }),
     prisma.medicine.count({ where }),
-    prisma.medicine.findMany({
-      where,
-      include: MEDICINE_INCLUDE,
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-    }),
   ]);
 
-  return {
-    items: items.map(mapMedicine),
-    total,
-    page,
-    totalPages: Math.max(1, Math.ceil(total / pageSize)),
-  };
+  return { items: items.map(mapMedicine), total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) };
 }
 
 export async function getMedicineById(id: string): Promise<MedicineDTO | null> {
-  const med = await prisma.medicine.findUnique({
-    where: { id },
-    include: MEDICINE_INCLUDE,
-  });
+  const med = await prisma.medicine.findUnique({ where: { id }, include: MEDICINE_INCLUDE });
   return med ? mapMedicine(med) : null;
 }
 

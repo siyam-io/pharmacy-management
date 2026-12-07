@@ -1,53 +1,68 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
-import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { Role } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
+import {
+  isCloudinaryConfigured,
+  uploadImageToCloudinary,
+} from "@/lib/cloudinary";
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
-const MIME_TO_EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/jpg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
+const MEDICINE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+]);
+const BRANDING_MIME_TYPES = new Set([
+  ...MEDICINE_MIME_TYPES,
+  "image/svg+xml",
+  "image/x-icon",
+  "image/vnd.microsoft.icon",
+]);
 
 export async function POST(request: Request) {
   const auth = await requireRole([Role.ADMIN, Role.PHARMACIST, Role.STAFF]);
   if (auth.error) return auth.error;
 
+  if (!isCloudinaryConfigured()) {
+    return NextResponse.json(
+      {
+        error:
+          "Cloudinary is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.",
+      },
+      { status: 503 }
+    );
+  }
+
   try {
+    const { searchParams } = new URL(request.url);
     const formData = await request.formData();
     const file = formData.get("file");
+    const rawFolder =
+      searchParams.get("folder") ??
+      (typeof formData.get("folder") === "string"
+        ? (formData.get("folder") as string)
+        : "medicines");
+    const isBranding = rawFolder === "branding";
+    const folder = isBranding ? "pharmacy/branding" : "pharmacy/medicines";
+    const allowedMimes = isBranding ? BRANDING_MIME_TYPES : MEDICINE_MIME_TYPES;
 
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "Image file is required" }, { status: 400 });
     }
-
-    const ext = MIME_TO_EXT[file.type];
-    if (!ext) {
+    if (!allowedMimes.has(file.type)) {
       return NextResponse.json(
-        { error: "Only JPG, PNG, and WEBP images are allowed" },
+        { error: isBranding ? "Allowed formats: PNG, JPG, WEBP, SVG, ICO" : "Only JPG, PNG, and WEBP images are allowed" },
         { status: 400 }
       );
     }
-
     if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json(
-        { error: "Image must be 2MB or smaller" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Image must be 2MB or smaller" }, { status: 400 });
     }
 
-    const uploadDir = path.join(process.cwd(), "public", "uploads", "medicines");
-    await mkdir(uploadDir, { recursive: true });
-
-    const filename = `${crypto.randomUUID()}.${ext}`;
     const buffer = Buffer.from(await file.arrayBuffer());
-    await writeFile(path.join(uploadDir, filename), buffer);
-
-    return NextResponse.json({ url: `/uploads/medicines/${filename}` }, { status: 201 });
+    const secureUrl = await uploadImageToCloudinary(buffer, folder);
+    return NextResponse.json({ url: secureUrl }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Image upload failed" }, { status: 500 });
   }

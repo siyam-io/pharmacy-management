@@ -2,43 +2,49 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Stethoscope, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { Role } from "@prisma/client";
+import { BrandIcon } from "@/components/ui/brand-icon";
 import { ADMIN_NAV_GROUPS } from "@/config/admin-nav";
 import { cn } from "@/lib/utils";
 
 interface AdminSidebarProps {
   userRole: Role;
+  pharmacyName: string;
+  logoUrl: string | null;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
 
 export function AdminSidebar({
   userRole,
+  pharmacyName,
+  logoUrl,
   mobileOpen,
   onCloseMobile,
 }: AdminSidebarProps) {
   const pathname = usePathname();
 
   const navContent = (
-    <div className="flex h-full flex-col bg-card border-r border-border">
-      <div className="flex h-16 items-center justify-between border-b border-border px-5">
-        <Link href="/admin" className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Stethoscope className="h-4 w-4" />
-          </span>
-          <span className="text-base font-bold tracking-tight text-foreground">
-            MedCare Admin
-          </span>
+    <div className="flex h-full flex-col border-r border-border bg-card">
+      <div className="flex h-14 items-center justify-between border-b border-border px-4">
+        <Link href="/admin" className="flex items-center gap-2 truncate text-sm font-semibold tracking-tight text-foreground">
+          {logoUrl ? (
+            <Image src={logoUrl} alt={pharmacyName} width={22} height={22} unoptimized className="h-5 w-5 shrink-0 rounded object-contain" />
+          ) : (
+            <BrandIcon size={22} />
+          )}
+          <span className="truncate">{pharmacyName}</span>
         </Link>
         <button
           type="button"
           onClick={onCloseMobile}
           aria-label="Close navigation"
-          className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted lg:hidden cursor-pointer"
+          className="rounded-md p-1 text-muted-foreground hover:bg-muted lg:hidden cursor-pointer"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" strokeWidth={1.5} />
         </button>
       </div>
 
@@ -50,8 +56,8 @@ export function AdminSidebar({
           if (visibleItems.length === 0) return null;
 
           return (
-            <div key={group.title} className="space-y-1">
-              <p className="px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div key={group.title} className="space-y-0.5">
+              <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                 {group.title}
               </p>
               {visibleItems.map((item) => {
@@ -67,13 +73,13 @@ export function AdminSidebar({
                     href={item.href}
                     onClick={onCloseMobile}
                     className={cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                      "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors",
                       isActive
-                        ? "bg-primary/10 text-primary"
+                        ? "bg-primary/10 font-medium text-primary"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     )}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
+                    <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                     <span>{item.label}</span>
                   </Link>
                 );
@@ -87,7 +93,7 @@ export function AdminSidebar({
 
   return (
     <>
-      <aside className="hidden w-64 shrink-0 lg:block">{navContent}</aside>
+      <aside className="hidden w-60 shrink-0 lg:block">{navContent}</aside>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
@@ -96,7 +102,7 @@ export function AdminSidebar({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-64 max-w-[80vw]">{navContent}</aside>
+          <aside className="relative z-10 w-60 max-w-[80vw]">{navContent}</aside>
         </div>
       )}
     </>

@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { Users } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
@@ -23,7 +22,7 @@ export function CustomerTable({ customers }: CustomerTableProps) {
   if (customers.length === 0) {
     return (
       <EmptyState
-        icon={<Users className="h-6 w-6" />}
+        icon={<Users className="h-5 w-5" strokeWidth={1.5} />}
         title="No customers found"
         description="Registered online customers and counter accounts will appear here."
       />
@@ -37,8 +36,8 @@ export function CustomerTable({ customers }: CustomerTableProps) {
           <TableHead>Customer</TableHead>
           <TableHead>Phone</TableHead>
           <TableHead>Address</TableHead>
-          <TableHead>Orders</TableHead>
-          <TableHead>Total Spent</TableHead>
+          <TableHead className="text-right">Orders</TableHead>
+          <TableHead className="text-right">Total Spent</TableHead>
           <TableHead>Joined</TableHead>
         </TableRow>
       </TableHeader>
@@ -49,17 +48,15 @@ export function CustomerTable({ customers }: CustomerTableProps) {
               <p className="font-medium text-foreground">{c.name}</p>
               <p className="text-xs text-muted-foreground">{c.email}</p>
             </TableCell>
-            <TableCell className="text-muted-foreground">{c.phone ?? "—"}</TableCell>
+            <TableCell className="text-muted-foreground tabular-nums">{c.phone ?? "—"}</TableCell>
             <TableCell className="max-w-xs truncate text-muted-foreground">
               {c.address ?? "—"}
             </TableCell>
-            <TableCell>
-              <Badge variant="info">{c.orderCount}</Badge>
-            </TableCell>
-            <TableCell className="font-semibold">
+            <TableCell className="text-right font-medium tabular-nums">{c.orderCount}</TableCell>
+            <TableCell className="text-right font-medium tabular-nums">
               {formatCurrency(c.totalSpent)}
             </TableCell>
-            <TableCell className="text-xs text-muted-foreground">
+            <TableCell className="text-xs text-muted-foreground tabular-nums">
               {new Date(c.createdAt).toLocaleDateString()}
             </TableCell>
           </TableRow>

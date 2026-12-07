@@ -33,6 +33,8 @@ export interface SaleDTO {
   subtotal: number;
   discount: number;
   tax: number;
+  deliveryZone: string | null;
+  deliveryCharge: number;
   totalAmount: number;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;

@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Eye, Receipt } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -25,9 +24,9 @@ export function SalesTable({ sales, onView }: SalesTableProps) {
   if (sales.length === 0) {
     return (
       <EmptyState
-        icon={<Receipt className="h-6 w-6" />}
+        icon={<Receipt className="h-5 w-5" strokeWidth={1.5} />}
         title="No sales found"
-        description="Sales from POS and the online storefront will appear here."
+        description="No sales match the current search or filter criteria."
       />
     );
   }
@@ -41,49 +40,53 @@ export function SalesTable({ sales, onView }: SalesTableProps) {
           <TableHead>Customer</TableHead>
           <TableHead>Payment</TableHead>
           <TableHead>Order Status</TableHead>
-          <TableHead>Total</TableHead>
+          <TableHead className="text-right">Total</TableHead>
           <TableHead>Date</TableHead>
-          <TableHead className="text-right">View</TableHead>
+          <TableHead className="text-right">Action</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {sales.map((sale) => (
           <TableRow key={sale.id}>
-            <TableCell className="font-mono text-xs font-semibold text-primary">
+            <TableCell className="font-mono text-xs font-medium text-foreground">
               {sale.invoiceNo}
             </TableCell>
+            <TableCell className="text-xs text-muted-foreground">{sale.source}</TableCell>
             <TableCell>
-              <Badge variant={sale.source === "POS" ? "info" : "default"}>
-                {sale.source}
-              </Badge>
-            </TableCell>
-            <TableCell>
-              <p className="font-medium text-foreground">
-                {sale.customerName ?? "Walk-in"}
-              </p>
+              <p className="font-medium text-foreground">{sale.customerName ?? "Walk-in"}</p>
               {sale.customerPhone && (
-                <p className="text-xs text-muted-foreground">{sale.customerPhone}</p>
+                <p className="text-xs text-muted-foreground tabular-nums">{sale.customerPhone}</p>
               )}
             </TableCell>
-            <TableCell>
-              <Badge variant={sale.paymentStatus === "PAID" ? "success" : "warning"}>
-                {sale.paymentMethod} • {sale.paymentStatus}
-              </Badge>
+            <TableCell className="text-xs text-muted-foreground">
+              {sale.paymentMethod} ·{" "}
+              <span className={sale.paymentStatus === "FAILED" ? "text-destructive" : "text-foreground"}>
+                {sale.paymentStatus}
+              </span>
             </TableCell>
-            <TableCell>
-              <Badge variant={sale.orderStatus === "DELIVERED" ? "success" : "default"}>
+            <TableCell className="text-xs">
+              <span className="inline-flex items-center gap-1.5 text-foreground">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    sale.orderStatus === "CANCELLED"
+                      ? "bg-destructive"
+                      : sale.orderStatus === "DELIVERED"
+                        ? "bg-primary"
+                        : "bg-muted-foreground"
+                  }`}
+                />
                 {sale.orderStatus}
-              </Badge>
+              </span>
             </TableCell>
-            <TableCell className="font-semibold">
+            <TableCell className="text-right font-medium tabular-nums">
               {formatCurrency(sale.totalAmount)}
             </TableCell>
-            <TableCell className="text-xs text-muted-foreground">
+            <TableCell className="text-xs text-muted-foreground tabular-nums">
               {new Date(sale.createdAt).toLocaleDateString()}
             </TableCell>
             <TableCell className="text-right">
               <Button variant="ghost" size="sm" onClick={() => onView(sale)}>
-                <Eye className="h-4 w-4" />
+                View
               </Button>
             </TableCell>
           </TableRow>

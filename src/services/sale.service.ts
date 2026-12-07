@@ -5,15 +5,17 @@ import { ServiceError } from "@/lib/errors";
 import { mapSale, SALE_INCLUDE } from "@/lib/mappers/sale.mapper";
 import { deductStockFEFO } from "@/services/stock-deduction.service";
 import type { PosSaleInput, SaleStatusUpdateInput } from "@/lib/validations/sale";
+import type { PaginatedResult } from "@/types/pagination";
 import type { SaleDTO } from "@/types/sales";
 
 export interface SaleListQuery {
   search?: string;
   source?: SaleSource;
+  paymentMethod?: PaymentMethod;
   paymentStatus?: PaymentStatus;
   orderStatus?: OrderStatus;
   page?: number;
-  pageSize?: number;
+  limit?: number;
 }
 
 function generateSaleInvoice(): string {
@@ -56,13 +58,14 @@ export async function createPosSale(input: PosSaleInput, staffUserId: string): P
   return mapSale(created);
 }
 
-export async function listSales(query: SaleListQuery = {}) {
+export async function listSales(query: SaleListQuery = {}): Promise<PaginatedResult<SaleDTO>> {
   const page = Math.max(1, query.page ?? 1);
-  const pageSize = Math.min(50, Math.max(1, query.pageSize ?? 12));
+  const limit = Math.min(100, Math.max(1, query.limit ?? 15));
   const search = query.search?.trim();
 
   const where: Prisma.SaleWhereInput = {
     ...(query.source && { source: query.source }),
+    ...(query.paymentMethod && { paymentMethod: query.paymentMethod }),
     ...(query.paymentStatus && { paymentStatus: query.paymentStatus }),
     ...(query.orderStatus && { orderStatus: query.orderStatus }),
     ...(search && {
@@ -70,26 +73,28 @@ export async function listSales(query: SaleListQuery = {}) {
         { invoiceNo: { contains: search, mode: "insensitive" } },
         { customerName: { contains: search, mode: "insensitive" } },
         { customerPhone: { contains: search, mode: "insensitive" } },
+        { customerEmail: { contains: search, mode: "insensitive" } },
       ],
     }),
   };
 
-  const [total, items] = await Promise.all([
-    prisma.sale.count({ where }),
+  const [items, total] = await prisma.$transaction([
     prisma.sale.findMany({
       where,
       include: SALE_INCLUDE,
       orderBy: { createdAt: "desc" },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
+      skip: (page - 1) * limit,
+      take: limit,
     }),
+    prisma.sale.count({ where }),
   ]);
 
   return {
     items: items.map(mapSale),
     total,
     page,
-    totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    limit,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
   };
 }
 

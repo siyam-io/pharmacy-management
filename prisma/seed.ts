@@ -311,8 +311,11 @@ async function main() {
         phone: "+8801700000000",
         email: "support@medcare.local",
         address: "House 24, Road 11, Banani, Dhaka 1213",
+        operatingHours: "Sat - Thu, 9:00 AM - 10:00 PM",
         currency: "BDT",
         taxRate: 0,
+        codChargeInsideDhaka: 60,
+        codChargeOutsideDhaka: 120,
       },
     });
   }

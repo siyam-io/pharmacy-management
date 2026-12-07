@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Role } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
+import { parsePaginationParams } from "@/lib/pagination";
 import { batchCreateSchema } from "@/lib/validations/batch";
 import {
   createBatch,
@@ -14,9 +15,17 @@ export async function GET(request: Request) {
   if (auth.error) return auth.error;
 
   const { searchParams } = new URL(request.url);
-  const filter = (searchParams.get("filter") ?? "all") as BatchFilter;
-  const batches = await listBatches(filter);
-  return NextResponse.json({ batches });
+  const { page, limit } = parsePaginationParams(searchParams, 15);
+  const status = (searchParams.get("status") ?? searchParams.get("filter") ?? "all") as BatchFilter;
+
+  const data = await listBatches({
+    search: searchParams.get("search") ?? undefined,
+    status,
+    page,
+    limit,
+  });
+
+  return NextResponse.json(data);
 }
 
 export async function POST(request: Request) {

@@ -1,67 +1,78 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ServiceError } from "@/lib/errors";
+import { BATCH_INCLUDE, mapBatch } from "@/lib/mappers/batch.mapper";
 import type { BatchCreateInput } from "@/lib/validations/batch";
 import type { BatchDTO } from "@/types/inventory";
+import type { PaginatedResult } from "@/types/pagination";
 
-export type BatchFilter = "all" | "expiring" | "expired" | "low_stock";
+export type BatchFilter = "all" | "healthy" | "expiring" | "expired" | "low_stock";
 
-function mapBatch(
-  b: Prisma.MedicineBatchGetPayload<{
-    include: {
-      medicine: { select: { name: true; sku: true; lowStockThreshold: true } };
-      supplier: { select: { name: true } };
-    };
-  }>
-): BatchDTO {
-  return {
-    id: b.id,
-    medicineId: b.medicineId,
-    medicineName: b.medicine.name,
-    medicineSku: b.medicine.sku,
-    lowStockThreshold: b.medicine.lowStockThreshold,
-    supplierId: b.supplierId,
-    supplierName: b.supplier?.name ?? null,
-    batchNumber: b.batchNumber,
-    expiryDate: b.expiryDate.toISOString(),
-    purchasePrice: Number(b.purchasePrice),
-    initialQuantity: b.initialQuantity,
-    quantity: b.quantity,
-    receivedAt: b.receivedAt.toISOString(),
-  };
+export interface BatchListQuery {
+  search?: string;
+  status?: BatchFilter;
+  page?: number;
+  limit?: number;
 }
 
-export async function listBatches(filter: BatchFilter = "all"): Promise<BatchDTO[]> {
+async function getLowStockMedicineIds(): Promise<string[]> {
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT m."id" FROM "Medicine" m
+    LEFT JOIN "MedicineBatch" b
+      ON b."medicineId" = m."id" AND b."expiryDate" > NOW() AND b."quantity" > 0
+    GROUP BY m."id", m."lowStockThreshold"
+    HAVING COALESCE(SUM(b."quantity"), 0) <= m."lowStockThreshold"
+  `;
+  return rows.map((r) => r.id);
+}
+
+export async function listBatches(
+  query: BatchListQuery = {}
+): Promise<PaginatedResult<BatchDTO>> {
+  const page = Math.max(1, query.page ?? 1);
+  const limit = Math.min(100, Math.max(1, query.limit ?? 15));
+  const status = query.status ?? "all";
+  const search = query.search?.trim();
+
   const now = new Date();
   const in30Days = new Date(now);
   in30Days.setDate(in30Days.getDate() + 30);
 
-  let where: Prisma.MedicineBatchWhereInput = {};
-  if (filter === "expired") {
-    where = { expiryDate: { lte: now }, quantity: { gt: 0 } };
-  } else if (filter === "expiring") {
-    where = { expiryDate: { gt: now, lte: in30Days }, quantity: { gt: 0 } };
-  }
+  const lowStockIds = status === "low_stock" ? await getLowStockMedicineIds() : null;
 
-  const rows = await prisma.medicineBatch.findMany({
-    where,
-    include: {
-      medicine: { select: { name: true, sku: true, lowStockThreshold: true } },
-      supplier: { select: { name: true } },
-    },
-    orderBy: { expiryDate: "asc" },
-  });
+  const where: Prisma.MedicineBatchWhereInput = {
+    ...(status === "healthy" && { expiryDate: { gt: in30Days }, quantity: { gt: 0 } }),
+    ...(status === "expiring" && { expiryDate: { gt: now, lte: in30Days }, quantity: { gt: 0 } }),
+    ...(status === "expired" && { expiryDate: { lte: now } }),
+    ...(lowStockIds !== null && { medicineId: { in: lowStockIds } }),
+    ...(search && {
+      OR: [
+        { batchNumber: { contains: search, mode: "insensitive" } },
+        { medicine: { name: { contains: search, mode: "insensitive" } } },
+        { medicine: { genericName: { contains: search, mode: "insensitive" } } },
+        { supplier: { name: { contains: search, mode: "insensitive" } } },
+      ],
+    }),
+  };
 
-  const mapped = rows.map(mapBatch);
-  if (filter !== "low_stock") return mapped;
+  const [rows, total] = await prisma.$transaction([
+    prisma.medicineBatch.findMany({
+      where,
+      include: BATCH_INCLUDE,
+      orderBy: { expiryDate: "asc" },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.medicineBatch.count({ where }),
+  ]);
 
-  const totals = new Map<string, number>();
-  for (const b of mapped) {
-    if (new Date(b.expiryDate) > now) {
-      totals.set(b.medicineId, (totals.get(b.medicineId) ?? 0) + b.quantity);
-    }
-  }
-  return mapped.filter((b) => (totals.get(b.medicineId) ?? 0) <= b.lowStockThreshold);
+  return {
+    items: rows.map(mapBatch),
+    total,
+    page,
+    limit,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  };
 }
 
 export async function createBatch(input: BatchCreateInput): Promise<BatchDTO> {
@@ -75,27 +86,20 @@ export async function createBatch(input: BatchCreateInput): Promise<BatchDTO> {
       initialQuantity: input.quantity,
       quantity: input.quantity,
     },
-    include: {
-      medicine: { select: { name: true, sku: true, lowStockThreshold: true } },
-      supplier: { select: { name: true } },
-    },
+    include: BATCH_INCLUDE,
   });
   return mapBatch(created);
 }
 
 export async function adjustBatchQuantity(id: string, quantity: number): Promise<BatchDTO> {
   if (quantity < 0) throw new ServiceError("Quantity cannot be negative", 400);
-
   const existing = await prisma.medicineBatch.findUnique({ where: { id }, select: { id: true } });
   if (!existing) throw new ServiceError("Batch not found", 404);
 
   const updated = await prisma.medicineBatch.update({
     where: { id },
     data: { quantity },
-    include: {
-      medicine: { select: { name: true, sku: true, lowStockThreshold: true } },
-      supplier: { select: { name: true } },
-    },
+    include: BATCH_INCLUDE,
   });
   return mapBatch(updated);
 }

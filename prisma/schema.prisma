@@ -191,6 +191,8 @@ model Sale {
   subtotal        Decimal       @db.Decimal(10, 2)
   discount        Decimal       @default(0) @db.Decimal(10, 2)
   tax             Decimal       @default(0) @db.Decimal(10, 2)
+  deliveryZone    String?
+  deliveryCharge  Decimal       @default(0) @db.Decimal(10, 2)
   totalAmount     Decimal       @db.Decimal(10, 2)
   paymentMethod   PaymentMethod
   paymentStatus   PaymentStatus @default(PENDING)
@@ -267,14 +269,18 @@ model Expense {
 }
 
 model SystemSetting {
-  id           String   @id @default(uuid())
-  pharmacyName String
-  tagline      String?
-  phone        String?
-  email        String?
-  address      String?
-  logoUrl      String?
-  currency     String   @default("BDT")
-  taxRate      Decimal  @default(0) @db.Decimal(5, 2)
-  updatedAt    DateTime @updatedAt
+  id                    String   @id @default(uuid())
+  pharmacyName          String
+  tagline               String?
+  phone                 String?
+  email                 String?
+  address               String?
+  logoUrl               String?
+  faviconUrl            String?
+  operatingHours        String   @default("Sat - Thu, 9:00 AM - 10:00 PM")
+  currency              String   @default("BDT")
+  taxRate               Decimal  @default(0) @db.Decimal(5, 2)
+  codChargeInsideDhaka  Decimal  @default(60) @db.Decimal(10, 2)
+  codChargeOutsideDhaka Decimal  @default(120) @db.Decimal(10, 2)
+  updatedAt             DateTime @updatedAt
 }

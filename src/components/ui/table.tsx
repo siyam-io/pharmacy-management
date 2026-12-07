@@ -6,8 +6,8 @@ export function Table({
   ...props
 }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
-      <table className={cn("w-full text-left text-sm", className)} {...props} />
+    <div className="overflow-x-auto rounded-lg border border-border bg-card">
+      <table className={cn("w-full text-left text-sm tabular-nums", className)} {...props} />
     </div>
   );
 }
@@ -19,7 +19,7 @@ export function TableHeader({
   return (
     <thead
       className={cn(
-        "border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground",
+        "border-b border-border bg-muted/40 text-[11px] font-medium uppercase tracking-wider text-muted-foreground",
         className
       )}
       {...props}
@@ -47,7 +47,7 @@ export function TableHead({
   className,
   ...props
 }: React.ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th className={cn("px-4 py-3 font-medium", className)} {...props} />;
+  return <th className={cn("px-4 py-2.5 font-medium", className)} {...props} />;
 }
 
 export function TableCell({

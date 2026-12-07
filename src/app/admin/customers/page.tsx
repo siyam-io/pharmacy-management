@@ -5,14 +5,14 @@ import { CustomerManager } from "@/components/admin/customers/customer-manager";
 
 async function CustomersContent() {
   await connection();
-  const initialCustomers = await listCustomers();
-  return <CustomerManager initialCustomers={initialCustomers} />;
+  const initialData = await listCustomers({ page: 1, limit: 15 });
+  return <CustomerManager initialData={initialData} />;
 }
 
 export default function AdminCustomersPage() {
   return (
     <React.Suspense
-      fallback={<div className="h-64 animate-pulse rounded-xl border border-border bg-card" />}
+      fallback={<div className="h-64 animate-pulse rounded-lg border border-border bg-card" />}
     >
       <CustomersContent />
     </React.Suspense>

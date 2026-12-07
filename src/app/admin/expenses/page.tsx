@@ -6,12 +6,14 @@ import { ExpenseManager } from "@/components/admin/expenses/expense-manager";
 
 async function ExpensesContent() {
   await connection();
-  const [user, data] = await Promise.all([getCurrentUser(), listExpenses()]);
+  const [user, initialData] = await Promise.all([
+    getCurrentUser(),
+    listExpenses({ page: 1, limit: 15 }),
+  ]);
 
   return (
     <ExpenseManager
-      initialExpenses={data.expenses}
-      initialTotal={data.totalAmount}
+      initialData={initialData}
       canDelete={user?.role === "ADMIN"}
     />
   );
@@ -20,7 +22,7 @@ async function ExpensesContent() {
 export default function AdminExpensesPage() {
   return (
     <React.Suspense
-      fallback={<div className="h-64 animate-pulse rounded-xl border border-border bg-card" />}
+      fallback={<div className="h-64 animate-pulse rounded-lg border border-border bg-card" />}
     >
       <ExpensesContent />
     </React.Suspense>

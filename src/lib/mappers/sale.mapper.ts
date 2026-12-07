@@ -28,6 +28,8 @@ export function mapSale(sale: SaleWithRelations): SaleDTO {
     subtotal: Number(sale.subtotal),
     discount: Number(sale.discount),
     tax: Number(sale.tax),
+    deliveryZone: sale.deliveryZone,
+    deliveryCharge: Number(sale.deliveryCharge),
     totalAmount: Number(sale.totalAmount),
     paymentMethod: sale.paymentMethod,
     paymentStatus: sale.paymentStatus,

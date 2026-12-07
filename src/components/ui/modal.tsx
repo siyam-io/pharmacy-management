@@ -46,7 +46,7 @@ export function Modal({
       />
       <div
         className={cn(
-          "relative z-10 w-full max-w-lg rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xl",
+          "relative z-10 w-full max-w-lg rounded-lg border border-border bg-card p-6 text-card-foreground",
           className
         )}
       >
@@ -65,7 +65,7 @@ export function Modal({
             aria-label="Close modal"
             className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
         {children}

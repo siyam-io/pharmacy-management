@@ -32,39 +32,32 @@ export function AdminTopbar({ user, onOpenMobile }: AdminTopbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur-xs sm:px-6">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur-xs sm:px-6">
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={onOpenMobile}
           aria-label="Open navigation"
-          className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden cursor-pointer"
+          className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden cursor-pointer"
         >
-          <Menu className="h-5 w-5" />
+          <Menu className="h-4 w-4" strokeWidth={1.5} />
         </button>
-        <span className="hidden text-sm text-muted-foreground sm:inline">
-          Pharmacy Operations Console
+        <span className="hidden text-xs font-medium uppercase tracking-wider text-muted-foreground sm:inline">
+          Operations Console
         </span>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         <ThemeToggle />
         <div className="hidden items-center gap-2 border-l border-border pl-3 sm:flex">
           <div className="text-right">
-            <p className="text-sm font-medium leading-none text-foreground">
-              {user.name}
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{user.email}</p>
+            <p className="text-xs font-medium leading-none text-foreground">{user.name}</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">{user.email}</p>
           </div>
-          <Badge variant="info">{user.role}</Badge>
+          <Badge variant="default">{user.role}</Badge>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleLogout}
-          isLoading={loggingOut}
-        >
-          <LogOut className="h-4 w-4" />
+        <Button variant="outline" size="sm" onClick={handleLogout} isLoading={loggingOut}>
+          <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
           <span className="hidden sm:inline">Logout</span>
         </Button>
       </div>
