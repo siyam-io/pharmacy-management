@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { loginSchema } from "@/lib/validations/auth";
 import { setAuthCookie } from "@/lib/auth";
+import { logActivity } from "@/services/audit.service";
 import { AuthServiceError, loginUser } from "@/services/auth.service";
 
 export async function POST(request: Request) {
@@ -17,6 +18,14 @@ export async function POST(request: Request) {
 
     const { user, token } = await loginUser(parsed.data);
     await setAuthCookie(token);
+    await logActivity({
+      actor: user,
+      action: "AUTH_LOGIN",
+      entity: "Auth",
+      entityId: user.id,
+      summary: `${user.name} (${user.role}) signed in`,
+      request,
+    });
 
     return NextResponse.json({ user });
   } catch (error) {

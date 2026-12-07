@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Role } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
 import { staffCreateSchema } from "@/lib/validations/auth";
+import { logActivity } from "@/services/audit.service";
 import {
   createStaff,
   listStaff,
@@ -37,6 +38,14 @@ export async function POST(request: Request) {
     }
 
     const member = await createStaff(parsed.data);
+    await logActivity({
+      actor: auth.user,
+      action: "STAFF_CREATE",
+      entity: "Staff",
+      entityId: member.id,
+      summary: `${auth.user.name} created staff ${member.name} (${member.role})`,
+      request,
+    });
     return NextResponse.json({ staff: member }, { status: 201 });
   } catch (error) {
     if (error instanceof StaffServiceError) {

@@ -102,7 +102,7 @@ test.describe("05 - Storefront Customer Shopping Flow & Stock Rollback", () => {
     const medData = (await medRes.json()) as {
       items: Array<{ id: string; availableStock: number; unitType: string; piecesPerStrip: number }>;
     };
-    const med = medData.items.find((m) => m.availableStock >= 5);
+    const med = medData.items.find((m) => !m.name.startsWith("TestMed") && m.availableStock >= 20);
     expect(med).toBeTruthy();
     const stockBefore = med!.availableStock;
 

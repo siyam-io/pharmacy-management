@@ -5,6 +5,7 @@ import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Currency } from "@/components/ui/currency";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/utils";
 import { usePosCartStore } from "@/store/pos-cart.store";
@@ -26,16 +27,16 @@ export function PosCartPanel({ taxRate, isSubmitting, onCheckout }: PosCartPanel
   const total = Number((taxable + tax).toFixed(2));
 
   return (
-    <Card className="sticky top-20">
-      <CardHeader className="flex flex-row items-center justify-between pb-3">
+    <Card className="lg:sticky lg:top-20 lg:flex lg:h-[calc(100vh-6rem)] lg:flex-col">
+      <CardHeader className="flex shrink-0 flex-row items-center justify-between pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
           <ShoppingCart className="h-4 w-4 text-primary" strokeWidth={1.5} />
           POS Cart ({items.length})
         </CardTitle>
         {items.length > 0 && <Button variant="ghost" size="sm" onClick={clearCart}>Clear</Button>}
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
+      <CardContent className="flex min-h-0 flex-1 flex-col gap-3">
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
           {items.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">Select medicines from the grid to start a sale.</p>
           ) : (
@@ -86,24 +87,26 @@ export function PosCartPanel({ taxRate, isSubmitting, onCheckout }: PosCartPanel
           )}
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Input label="Customer Name" placeholder="Walk-in Customer" value={customerName} onChange={(e) => setCustomer({ customerName: e.target.value })} />
-          <Input label="Phone" placeholder="+8801..." value={customerPhone} onChange={(e) => setCustomer({ customerPhone: e.target.value })} />
-        </div>
-        <Input label="Discount (BDT)" type="number" min={0} step="0.01" value={discount} onChange={(e) => setDiscount(Number(e.target.value) || 0)} />
-
-        <div className="space-y-1.5 border-t border-border pt-3 text-sm tabular-nums">
-          <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>{formatCurrency(subtotal)}</span></div>
-          <div className="flex justify-between text-muted-foreground"><span>Discount</span><span>-{formatCurrency(safeDiscount)}</span></div>
-          <div className="flex justify-between text-muted-foreground"><span>Tax ({taxRate}%)</span><span>{formatCurrency(tax)}</span></div>
-          <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">
-            <span>Grand Total</span><span>{formatCurrency(total)}</span>
+        <div className="mt-auto shrink-0 space-y-3 border-t border-border pt-3">
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Input label="Customer Name" placeholder="Walk-in Customer" value={customerName} onChange={(e) => setCustomer({ customerName: e.target.value })} />
+            <Input label="Phone" placeholder="+8801..." value={customerPhone} onChange={(e) => setCustomer({ customerPhone: e.target.value })} />
           </div>
-        </div>
+          <Input label="Discount (BDT)" type="number" min={0} step="0.01" value={discount} onChange={(e) => setDiscount(Number(e.target.value) || 0)} />
 
-        <Button className="w-full" size="lg" disabled={items.length === 0} isLoading={isSubmitting} onClick={onCheckout}>
-          Complete Cash Sale
-        </Button>
+          <div className="space-y-1.5 border-t border-border pt-2.5 text-sm tabular-nums">
+            <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><Currency amount={subtotal} /></div>
+            <div className="flex justify-between text-muted-foreground"><span>Discount</span><span>-<Currency amount={safeDiscount} /></span></div>
+            <div className="flex justify-between text-muted-foreground"><span>Tax ({taxRate}%)</span><Currency amount={tax} /></div>
+            <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">
+              <span>Grand Total</span><Currency amount={total} className="text-primary" />
+            </div>
+          </div>
+
+          <Button className="w-full" size="lg" disabled={items.length === 0} isLoading={isSubmitting} onClick={onCheckout}>
+            Complete Cash Sale
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );

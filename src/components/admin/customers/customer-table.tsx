@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Users } from "lucide-react";
+import { Ban, Pencil, ShieldCheck, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -63,12 +63,24 @@ export function CustomerTable({ customers, onEdit, onToggleBlock, onDelete }: Cu
             <TableCell className="text-right font-medium tabular-nums">{formatCurrency(c.totalSpent)}</TableCell>
             <TableCell className="text-right">
               <div className="flex justify-end gap-1">
-                <Button variant="ghost" size="sm" onClick={() => onEdit(c)}>Edit</Button>
-                <Button variant="ghost" size="sm" onClick={() => onToggleBlock(c)}>
-                  {c.isActive ? "Block" : "Unblock"}
+                <Button variant="ghost" size="sm" onClick={() => onEdit(c)} aria-label="Edit" title="Edit Customer">
+                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => onDelete(c)} className="text-destructive hover:text-destructive">
-                  Delete
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onToggleBlock(c)}
+                  aria-label={c.isActive ? "Block" : "Unblock"}
+                  title={c.isActive ? "Block Customer" : "Unblock Customer"}
+                >
+                  {c.isActive ? (
+                    <Ban className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  ) : (
+                    <ShieldCheck className="h-3.5 w-3.5 text-primary" strokeWidth={1.5} />
+                  )}
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => onDelete(c)} aria-label="Delete" title="Delete Customer" className="text-destructive hover:text-destructive">
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </Button>
               </div>
             </TableCell>

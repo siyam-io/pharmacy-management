@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { FolderTree } from "lucide-react";
+import { FolderTree, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -61,16 +61,18 @@ export function CategoryTable({
             </TableCell>
             <TableCell className="text-right">
               <div className="flex justify-end gap-1">
-                <Button variant="ghost" size="sm" onClick={() => onEdit(cat)}>
-                  Edit
+                <Button variant="ghost" size="sm" onClick={() => onEdit(cat)} aria-label="Edit" title="Edit Category">
+                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => onDelete(cat)}
+                  aria-label="Delete"
+                  title="Delete Category"
                   className="text-destructive hover:text-destructive"
                 >
-                  Delete
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </Button>
               </div>
             </TableCell>

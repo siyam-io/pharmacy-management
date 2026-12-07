@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
 import { parsePaginationParams } from "@/lib/pagination";
 import { posSaleSchema } from "@/lib/validations/sale";
+import { logActivity } from "@/services/audit.service";
 import { createPosSale, listSales } from "@/services/sale.service";
 
 export async function GET(request: Request) {
@@ -41,6 +42,14 @@ export async function POST(request: Request) {
     }
 
     const sale = await createPosSale(parsed.data, auth.user.id);
+    await logActivity({
+      actor: auth.user,
+      action: "POS_SALE_CREATE",
+      entity: "Sale",
+      entityId: sale.id,
+      summary: `${auth.user.name} completed POS sale ${sale.invoiceNo} (BDT ${sale.totalAmount})`,
+      request,
+    });
     return NextResponse.json({ sale }, { status: 201 });
   } catch (error) {
     if (error instanceof ServiceError) {

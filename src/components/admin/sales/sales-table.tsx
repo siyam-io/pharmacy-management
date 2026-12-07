@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Receipt } from "lucide-react";
+import { Eye, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -85,8 +85,8 @@ export function SalesTable({ sales, onView }: SalesTableProps) {
               {new Date(sale.createdAt).toLocaleDateString()}
             </TableCell>
             <TableCell className="text-right">
-              <Button variant="ghost" size="sm" onClick={() => onView(sale)}>
-                View
+              <Button variant="ghost" size="sm" onClick={() => onView(sale)} aria-label="View" title="View / Edit Sale">
+                <Eye className="h-3.5 w-3.5" strokeWidth={1.5} />
               </Button>
             </TableCell>
           </TableRow>

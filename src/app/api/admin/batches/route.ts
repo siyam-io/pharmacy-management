@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
 import { parsePaginationParams } from "@/lib/pagination";
 import { batchCreateSchema } from "@/lib/validations/batch";
+import { logActivity } from "@/services/audit.service";
 import {
   createBatch,
   listBatches,
@@ -43,6 +44,14 @@ export async function POST(request: Request) {
     }
 
     const batch = await createBatch(parsed.data);
+    await logActivity({
+      actor: auth.user,
+      action: "BATCH_CREATE",
+      entity: "Batch",
+      entityId: batch.id,
+      summary: `${auth.user.name} added batch ${batch.batchNumber} (${batch.quantity} pcs) for ${batch.medicineName}`,
+      request,
+    });
     return NextResponse.json({ batch }, { status: 201 });
   } catch (error) {
     if (error instanceof ServiceError) {

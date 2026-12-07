@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { Role } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
 import { systemSettingsSchema } from "@/lib/validations/settings";
+import { logActivity } from "@/services/audit.service";
 import {
   getSystemSettings,
   updateSystemSettings,
@@ -34,6 +35,14 @@ async function handleUpdate(request: Request) {
     }
 
     const settings = await updateSystemSettings(parsed.data);
+    await logActivity({
+      actor: auth.user,
+      action: "SETTINGS_UPDATE",
+      entity: "Settings",
+      entityId: settings.id,
+      summary: `${auth.user.name} updated system settings (${settings.pharmacyName}, COD ${settings.codChargeInsideDhaka}/${settings.codChargeOutsideDhaka})`,
+      request,
+    });
     revalidateTag("system-settings", { expire: 0 });
     revalidatePath("/", "layout");
     revalidatePath("/admin", "layout");

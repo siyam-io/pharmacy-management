@@ -3,6 +3,7 @@ import { Role } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
 import { categorySchema } from "@/lib/validations/category";
+import { logActivity } from "@/services/audit.service";
 import { createCategory, listCategories } from "@/services/category.service";
 
 export async function GET() {
@@ -28,6 +29,14 @@ export async function POST(request: Request) {
     }
 
     const category = await createCategory(parsed.data);
+    await logActivity({
+      actor: auth.user,
+      action: "CATEGORY_CREATE",
+      entity: "Category",
+      entityId: category.id,
+      summary: `${auth.user.name} created category ${category.name}`,
+      request,
+    });
     return NextResponse.json({ category }, { status: 201 });
   } catch (error) {
     if (error instanceof ServiceError) {

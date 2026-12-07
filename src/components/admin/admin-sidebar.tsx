@@ -100,7 +100,7 @@ export function AdminSidebar({
 
   return (
     <>
-      <aside className="hidden w-60 shrink-0 lg:block">{navContent}</aside>
+      <aside className="hidden w-60 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">{navContent}</aside>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">

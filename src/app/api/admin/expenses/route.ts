@@ -3,6 +3,7 @@ import { Role } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
 import { parsePaginationParams } from "@/lib/pagination";
 import { expenseSchema } from "@/lib/validations/expense";
+import { logActivity } from "@/services/audit.service";
 import { createExpense, listExpenses } from "@/services/expense.service";
 
 export async function GET(request: Request) {
@@ -38,6 +39,14 @@ export async function POST(request: Request) {
     }
 
     const expense = await createExpense(parsed.data, auth.user.id);
+    await logActivity({
+      actor: auth.user,
+      action: "EXPENSE_CREATE",
+      entity: "Expense",
+      entityId: expense.id,
+      summary: `${auth.user.name} recorded expense "${expense.title}" (BDT ${expense.amount})`,
+      request,
+    });
     return NextResponse.json({ expense }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Failed to record expense" }, { status: 500 });

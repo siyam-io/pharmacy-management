@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Boxes, Minus, Plus } from "lucide-react";
+import { Boxes, Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -86,8 +86,12 @@ export function BatchTable({ batches, onQuickAdjust, onEdit, onDelete }: BatchTa
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-1">
-                  <Button variant="ghost" size="sm" onClick={() => onEdit(b)}>Edit</Button>
-                  <Button variant="ghost" size="sm" onClick={() => onDelete(b)} className="text-destructive hover:text-destructive">Delete</Button>
+                  <Button variant="ghost" size="sm" onClick={() => onEdit(b)} aria-label="Edit" title="Edit Batch">
+                    <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => onDelete(b)} aria-label="Delete" title="Delete Batch" className="text-destructive hover:text-destructive">
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </Button>
                 </div>
               </TableCell>
             </TableRow>

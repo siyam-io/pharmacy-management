@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -56,8 +56,12 @@ export function PurchaseTable({ purchases, onEdit, onDelete }: PurchaseTableProp
             <TableCell className="text-xs text-muted-foreground tabular-nums">{new Date(p.purchaseDate).toLocaleDateString()}</TableCell>
             <TableCell className="text-right">
               <div className="flex justify-end gap-1">
-                <Button variant="ghost" size="sm" onClick={() => onEdit(p)}>Edit</Button>
-                <Button variant="ghost" size="sm" onClick={() => onDelete(p)} className="text-destructive hover:text-destructive">Delete</Button>
+                <Button variant="ghost" size="sm" onClick={() => onEdit(p)} aria-label="Edit" title="Edit Purchase">
+                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => onDelete(p)} aria-label="Delete" title="Delete Purchase" className="text-destructive hover:text-destructive">
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </Button>
               </div>
             </TableCell>
           </TableRow>

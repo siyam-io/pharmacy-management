@@ -3,6 +3,7 @@ import { Role } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
 import { saleUpdateSchema } from "@/lib/validations/sale";
+import { logActivity } from "@/services/audit.service";
 import { deleteSale, getSaleById, updateSaleStatus } from "@/services/sale.service";
 
 interface RouteContext {
@@ -35,6 +36,14 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
 
     const sale = await updateSaleStatus(id, parsed.data);
+    await logActivity({
+      actor: auth.user,
+      action: "SALE_UPDATE",
+      entity: "Sale",
+      entityId: sale.id,
+      summary: `${auth.user.name} updated sale ${sale.invoiceNo} (${sale.orderStatus} / ${sale.paymentStatus})`,
+      request,
+    });
     return NextResponse.json({ sale });
   } catch (error) {
     if (error instanceof ServiceError) {
@@ -44,13 +53,21 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 }
 
-export async function DELETE(_request: Request, context: RouteContext) {
+export async function DELETE(request: Request, context: RouteContext) {
   const auth = await requireRole([Role.ADMIN]);
   if (auth.error) return auth.error;
 
   try {
     const { id } = await context.params;
     await deleteSale(id);
+    await logActivity({
+      actor: auth.user,
+      action: "SALE_DELETE",
+      entity: "Sale",
+      entityId: id,
+      summary: `${auth.user.name} deleted sale ${id} and restored stock`,
+      request,
+    });
     return NextResponse.json({ message: "Sale deleted and stock restored" });
   } catch (error) {
     if (error instanceof ServiceError) {

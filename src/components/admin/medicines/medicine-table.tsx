@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Pill } from "lucide-react";
+import { PackagePlus, Pencil, Pill, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -94,17 +94,23 @@ export function MedicineTable({ medicines, onInstantStock, onDelete }: MedicineT
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-1">
-                  <Button variant="ghost" size="sm" onClick={() => onInstantStock(med)}>+ Stock</Button>
-                  <Link href={`/admin/medicines/${med.id}/edit`}>
-                    <Button variant="ghost" size="sm">Edit</Button>
+                  <Button variant="ghost" size="sm" onClick={() => onInstantStock(med)} aria-label="+ Stock" title="Instant Stock Increase">
+                    <PackagePlus className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </Button>
+                  <Link href={`/admin/medicines/${med.id}/edit`} aria-label="Edit" title="Edit Medicine">
+                    <Button variant="ghost" size="sm" aria-label="Edit">
+                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </Button>
                   </Link>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => onDelete(med)}
+                    aria-label="Delete"
+                    title="Delete Medicine"
                     className="text-destructive hover:text-destructive"
                   >
-                    Delete
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                   </Button>
                 </div>
               </TableCell>

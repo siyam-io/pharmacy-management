@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { checkoutSchema } from "@/lib/validations/checkout";
+import { logActivity } from "@/services/audit.service";
 import { createOnlineOrder } from "@/services/checkout.service";
 
 export async function POST(request: Request) {
@@ -29,6 +30,14 @@ export async function POST(request: Request) {
 
     const user = await getCurrentUser();
     const result = await createOnlineOrder(parsed.data, user?.id);
+    await logActivity({
+      actor: user ?? { name: parsed.data.customerName, email: parsed.data.customerEmail, role: "GUEST" },
+      action: "ORDER_CREATE",
+      entity: "Order",
+      entityId: result.invoiceNo,
+      summary: `Online order ${result.invoiceNo} (${parsed.data.paymentMethod}) placed by ${parsed.data.customerName}`,
+      request,
+    });
 
     return NextResponse.json(result, { status: 201 });
   } catch (error) {

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Wallet } from "lucide-react";
+import { Pencil, Trash2, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -62,17 +62,19 @@ export function ExpenseTable({ expenses, canDelete, onEdit, onDelete }: ExpenseT
             <TableCell className="text-muted-foreground">{exp.recordedByName}</TableCell>
             <TableCell className="text-right">
               <div className="inline-flex items-center gap-1">
-                <Button variant="ghost" size="sm" onClick={() => onEdit(exp)}>
-                  Edit
+                <Button variant="ghost" size="sm" onClick={() => onEdit(exp)} aria-label="Edit" title="Edit Expense">
+                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </Button>
                 {canDelete && (
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => onDelete(exp)}
+                    aria-label="Delete"
+                    title="Delete Expense"
                     className="text-destructive hover:text-destructive"
                   >
-                    Delete
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                   </Button>
                 )}
               </div>

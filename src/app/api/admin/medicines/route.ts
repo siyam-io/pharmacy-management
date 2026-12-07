@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
 import { parsePaginationParams } from "@/lib/pagination";
 import { medicineSchema } from "@/lib/validations/medicine";
+import { logActivity } from "@/services/audit.service";
 import {
   createMedicine,
   listMedicines,
@@ -47,6 +48,14 @@ export async function POST(request: Request) {
     }
 
     const medicine = await createMedicine(parsed.data);
+    await logActivity({
+      actor: auth.user,
+      action: "MEDICINE_CREATE",
+      entity: "Medicine",
+      entityId: medicine.id,
+      summary: `${auth.user.name} created medicine ${medicine.name} (${medicine.sku})`,
+      request,
+    });
     return NextResponse.json({ medicine }, { status: 201 });
   } catch (error) {
     if (error instanceof ServiceError) {

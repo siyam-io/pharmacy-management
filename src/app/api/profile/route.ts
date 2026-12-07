@@ -9,6 +9,7 @@ import {
   ProfileServiceError,
   updateProfile,
 } from "@/services/profile.service";
+import { logActivity } from "@/services/audit.service";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -39,6 +40,7 @@ export async function PATCH(request: Request) {
         );
       }
       await changePassword(user.id, parsed.data);
+      await logActivity({ actor: user, action: "PASSWORD_CHANGE", entity: "Profile", entityId: user.id, summary: `${user.name} changed password`, request });
       return NextResponse.json({ message: "Password updated successfully" });
     }
 
@@ -51,6 +53,7 @@ export async function PATCH(request: Request) {
     }
 
     const updated = await updateProfile(user.id, parsed.data);
+    await logActivity({ actor: user, action: "PROFILE_UPDATE", entity: "Profile", entityId: user.id, summary: `${user.name} updated profile details`, request });
     return NextResponse.json({ user: updated });
   } catch (error) {
     if (error instanceof ProfileServiceError) {

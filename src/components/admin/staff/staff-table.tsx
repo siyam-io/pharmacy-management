@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { UserCog } from "lucide-react";
+import { Pencil, Trash2, UserCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -67,17 +67,19 @@ export function StaffTable({
             </TableCell>
             <TableCell className="text-right">
               <div className="flex justify-end gap-1">
-                <Button variant="ghost" size="sm" onClick={() => onEdit(member)}>
-                  Edit
+                <Button variant="ghost" size="sm" onClick={() => onEdit(member)} aria-label="Edit" title="Edit Staff">
+                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
                   disabled={member.id === currentUserId}
                   onClick={() => onDelete(member)}
+                  aria-label="Delete"
+                  title="Delete Staff"
                   className="text-destructive hover:text-destructive"
                 >
-                  Delete
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </Button>
               </div>
             </TableCell>
