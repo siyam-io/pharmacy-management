@@ -13,18 +13,22 @@ import { usePosCartStore } from "@/store/pos-cart.store";
 interface PosCartPanelProps {
   taxRate: number;
   isSubmitting: boolean;
+  editingInvoiceNo?: string;
   onCheckout: () => void;
 }
 
-export function PosCartPanel({ taxRate, isSubmitting, onCheckout }: PosCartPanelProps) {
+export function PosCartPanel({ taxRate, isSubmitting, editingInvoiceNo, onCheckout }: PosCartPanelProps) {
   const { items, discount, customerName, customerPhone, setUnitMode, updateQuantity, removeItem, setDiscount, setCustomer, clearCart } =
     usePosCartStore();
+  const [cashPaid, setCashPaid] = React.useState("");
 
   const subtotal = Number(items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0).toFixed(2));
   const safeDiscount = Math.min(discount, subtotal);
   const taxable = Math.max(0, subtotal - safeDiscount);
   const tax = Number(((taxable * taxRate) / 100).toFixed(2));
   const total = Number((taxable + tax).toFixed(2));
+  const paidAmount = Number(cashPaid) || 0;
+  const changeDue = Number((paidAmount - total).toFixed(2));
 
   return (
     <Card className="lg:sticky lg:top-20 lg:flex lg:h-[calc(100vh-6rem)] lg:flex-col">
@@ -92,7 +96,10 @@ export function PosCartPanel({ taxRate, isSubmitting, onCheckout }: PosCartPanel
             <Input label="Customer Name" placeholder="Walk-in Customer" value={customerName} onChange={(e) => setCustomer({ customerName: e.target.value })} />
             <Input label="Phone" placeholder="+8801..." value={customerPhone} onChange={(e) => setCustomer({ customerPhone: e.target.value })} />
           </div>
-          <Input label="Discount (BDT)" type="number" min={0} step="0.01" value={discount} onChange={(e) => setDiscount(Number(e.target.value) || 0)} />
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Input label="Discount (BDT)" type="number" min={0} step="0.01" value={discount} onChange={(e) => setDiscount(Number(e.target.value) || 0)} />
+            <Input label="Cash Received (BDT)" type="number" min={0} step="0.01" placeholder="0.00" value={cashPaid} onChange={(e) => setCashPaid(e.target.value)} />
+          </div>
 
           <div className="space-y-1.5 border-t border-border pt-2.5 text-sm tabular-nums">
             <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><Currency amount={subtotal} /></div>
@@ -101,10 +108,16 @@ export function PosCartPanel({ taxRate, isSubmitting, onCheckout }: PosCartPanel
             <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">
               <span>Grand Total</span><Currency amount={total} className="text-primary" />
             </div>
+            {cashPaid !== "" && total > 0 && (
+              <div className="flex justify-between text-xs font-medium">
+                <span className="text-muted-foreground">{changeDue >= 0 ? "Change to Return" : "Remaining Due"}</span>
+                <Currency amount={Math.abs(changeDue)} className={changeDue >= 0 ? "text-primary" : "text-destructive"} />
+              </div>
+            )}
           </div>
 
           <Button className="w-full" size="lg" disabled={items.length === 0} isLoading={isSubmitting} onClick={onCheckout}>
-            Complete Cash Sale
+            {editingInvoiceNo ? `Update Order (${editingInvoiceNo})` : "Complete Cash Sale"}
           </Button>
         </div>
       </CardContent>

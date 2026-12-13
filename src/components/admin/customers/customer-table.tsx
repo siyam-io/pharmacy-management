@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Ban, Pencil, ShieldCheck, Trash2, Users } from "lucide-react";
+import { Ban, Eye, Pencil, ShieldCheck, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -17,12 +17,13 @@ import type { CustomerDTO } from "@/types/sales";
 
 interface CustomerTableProps {
   customers: CustomerDTO[];
+  onView: (customer: CustomerDTO) => void;
   onEdit: (customer: CustomerDTO) => void;
   onToggleBlock: (customer: CustomerDTO) => void;
   onDelete: (customer: CustomerDTO) => void;
 }
 
-export function CustomerTable({ customers, onEdit, onToggleBlock, onDelete }: CustomerTableProps) {
+export function CustomerTable({ customers, onView, onEdit, onToggleBlock, onDelete }: CustomerTableProps) {
   if (customers.length === 0) {
     return (
       <EmptyState
@@ -63,6 +64,9 @@ export function CustomerTable({ customers, onEdit, onToggleBlock, onDelete }: Cu
             <TableCell className="text-right font-medium tabular-nums">{formatCurrency(c.totalSpent)}</TableCell>
             <TableCell className="text-right">
               <div className="flex justify-end gap-1">
+                <Button variant="ghost" size="sm" onClick={() => onView(c)} aria-label="View" title="View Purchase History">
+                  <Eye className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </Button>
                 <Button variant="ghost" size="sm" onClick={() => onEdit(c)} aria-label="Edit" title="Edit Customer">
                   <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </Button>

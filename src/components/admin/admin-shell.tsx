@@ -14,6 +14,7 @@ interface AdminShellProps {
 
 export function AdminShell({ user, pharmacyName, logoUrl, children }: AdminShellProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [collapsed, setCollapsed] = React.useState(false);
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -21,6 +22,8 @@ export function AdminShell({ user, pharmacyName, logoUrl, children }: AdminShell
         userRole={user.role}
         pharmacyName={pharmacyName}
         logoUrl={logoUrl}
+        collapsed={collapsed}
+        onToggleCollapse={() => setCollapsed((v) => !v)}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
       />

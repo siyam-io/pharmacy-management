@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
 import { saleUpdateSchema } from "@/lib/validations/sale";
 import { logActivity } from "@/services/audit.service";
+import { replaceSaleItemsInPos } from "@/services/sale-edit.service";
 import { deleteSale, getSaleById, updateSaleStatus } from "@/services/sale.service";
 
 interface RouteContext {
@@ -35,10 +36,12 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    const sale = await updateSaleStatus(id, parsed.data);
+    const sale = parsed.data.items
+      ? await replaceSaleItemsInPos(id, parsed.data)
+      : await updateSaleStatus(id, parsed.data);
     await logActivity({
       actor: auth.user,
-      action: "SALE_UPDATE",
+      action: parsed.data.items ? "SALE_ITEMS_UPDATE" : "SALE_UPDATE",
       entity: "Sale",
       entityId: sale.id,
       summary: `${auth.user.name} updated sale ${sale.invoiceNo} (${sale.orderStatus} / ${sale.paymentStatus})`,

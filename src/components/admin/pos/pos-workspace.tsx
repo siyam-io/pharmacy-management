@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/ui/page-header";
 import { InvoiceReceiptModal } from "@/components/admin/pos/invoice-receipt-modal";
 import { PosCartPanel } from "@/components/admin/pos/pos-cart-panel";
 import { PosMedicineGrid } from "@/components/admin/pos/pos-medicine-grid";
@@ -15,18 +16,27 @@ interface PosWorkspaceProps {
   initialMedicines: MedicineDTO[];
   categories: CategoryDTO[];
   settings: SystemSettingsDTO;
+  editingSale?: SaleDTO | null;
 }
 
 export function PosWorkspace({
   initialMedicines,
   categories,
   settings,
+  editingSale,
 }: PosWorkspaceProps) {
+  const router = useRouter();
   const [medicines, setMedicines] = React.useState<MedicineDTO[]>(initialMedicines);
   const [submitting, setSubmitting] = React.useState(false);
   const [completedSale, setCompletedSale] = React.useState<SaleDTO | null>(null);
-  const { items, discount, customerId, customerName, customerPhone, addItem, clearCart } =
+  const { items, discount, customerId, customerName, customerPhone, addItem, loadFromSale, clearCart } =
     usePosCartStore();
+
+  React.useEffect(() => {
+    if (editingSale) {
+      loadFromSale(editingSale, initialMedicines);
+    }
+  }, [editingSale, initialMedicines, loadFromSale]);
 
   const refreshMedicines = async () => {
     const res = await fetch("/api/admin/medicines?pageSize=50");
@@ -39,8 +49,9 @@ export function PosWorkspace({
   const handleCheckout = async () => {
     setSubmitting(true);
     try {
-      const res = await fetch("/api/admin/sales", {
-        method: "POST",
+      const isEditing = Boolean(editingSale);
+      const res = await fetch(isEditing ? `/api/admin/sales/${editingSale!.id}` : "/api/admin/sales", {
+        method: isEditing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           items: items.map((i) => ({ medicineId: i.medicineId, unitMode: i.unitMode, quantity: i.quantity })),
@@ -57,8 +68,12 @@ export function PosWorkspace({
         return;
       }
 
-      toast.success(`Sale ${data.sale.invoiceNo} completed`);
+      toast.success(isEditing ? `Order ${data.sale.invoiceNo} updated` : `Sale ${data.sale.invoiceNo} completed`);
       clearCart();
+      if (isEditing) {
+        router.push("/admin/sales");
+        return;
+      }
       setCompletedSale(data.sale);
       await refreshMedicines();
     } finally {
@@ -67,11 +82,15 @@ export function PosWorkspace({
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Point of Sale (POS)"
-        subtitle="Fast counter billing with automatic FEFO batch stock deduction."
-      />
+    <div className="space-y-4">
+      {editingSale && (
+        <div className="flex items-center justify-between rounded-md border border-border bg-card px-4 py-2 text-xs">
+          <span>Editing Order <strong className="font-mono">{editingSale.invoiceNo}</strong> ({editingSale.orderStatus})</span>
+          <Link href="/admin/sales" onClick={() => clearCart()} className="font-medium text-primary hover:underline">
+            Cancel Edit
+          </Link>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7 xl:col-span-8">
           <PosMedicineGrid
@@ -84,6 +103,7 @@ export function PosWorkspace({
           <PosCartPanel
             taxRate={settings.taxRate}
             isSubmitting={submitting}
+            editingInvoiceNo={editingSale?.invoiceNo}
             onCheckout={handleCheckout}
           />
         </div>

@@ -16,6 +16,8 @@ export const posSaleSchema = z.object({
 });
 
 export const saleUpdateSchema = z.object({
+  items: z.array(posSaleItemSchema).min(1).optional(),
+  discount: z.coerce.number().min(0).optional(),
   customerName: z.string().trim().max(120).optional().or(z.literal("")),
   customerPhone: z.string().trim().max(30).optional().or(z.literal("")),
   customerEmail: z.string().trim().email().optional().or(z.literal("")),

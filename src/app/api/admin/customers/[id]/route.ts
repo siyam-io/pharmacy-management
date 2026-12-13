@@ -2,12 +2,29 @@ import { NextResponse } from "next/server";
 import { Role } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
 import { customerUpdateSchema } from "@/lib/validations/customer";
 import { logActivity } from "@/services/audit.service";
+import { getCustomerOrderHistory } from "@/services/customer-history.service";
 import { deleteCustomer, updateCustomer } from "@/services/customer.service";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
+}
+
+export async function GET(_request: Request, context: RouteContext) {
+  const auth = await requireRole([Role.ADMIN, Role.PHARMACIST, Role.STAFF]);
+  if (auth.error) return auth.error;
+
+  const { id } = await context.params;
+  const customer = await prisma.user.findFirst({
+    where: { id, role: Role.CUSTOMER },
+    select: { id: true, name: true, email: true, phone: true, address: true, isActive: true },
+  });
+  if (!customer) return NextResponse.json({ error: "Customer not found" }, { status: 404 });
+
+  const orders = await getCustomerOrderHistory(id);
+  return NextResponse.json({ customer, orders });
 }
 
 export async function PATCH(request: Request, context: RouteContext) {

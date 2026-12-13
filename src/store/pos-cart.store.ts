@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { UnitType } from "@prisma/client";
 import type { MedicineDTO } from "@/types/inventory";
-import type { PosCartItem } from "@/types/sales";
+import type { PosCartItem, SaleDTO } from "@/types/sales";
 
 interface PosCartState {
   items: PosCartItem[];
@@ -15,6 +15,7 @@ interface PosCartState {
   removeItem: (medicineId: string, unitMode: UnitType) => void;
   setDiscount: (discount: number) => void;
   setCustomer: (info: { customerId?: string; customerName?: string; customerPhone?: string }) => void;
+  loadFromSale: (sale: SaleDTO, medicines: MedicineDTO[]) => void;
   clearCart: () => void;
   getSubtotal: () => number;
 }
@@ -135,6 +136,32 @@ export const usePosCartStore = create<PosCartState>((set, get) => ({
       customerName: info.customerName ?? state.customerName,
       customerPhone: info.customerPhone ?? state.customerPhone,
     })),
+
+  loadFromSale: (sale, medicines) => {
+    const medMap = new Map(medicines.map((m) => [m.id, m]));
+    const loaded: PosCartItem[] = sale.items.map((it) => {
+      const med = medMap.get(it.medicineId);
+      const pps = Math.max(1, med?.piecesPerStrip ?? 1);
+      return {
+        medicineId: it.medicineId,
+        name: it.medicineName,
+        unitType: med?.unitType ?? it.unitMode,
+        unitMode: it.unitMode,
+        piecesPerStrip: pps,
+        unitPrice: it.unitPrice,
+        stripPrice: med?.sellingPrice ?? it.unitPrice * (it.unitMode === "PIECE" ? pps : 1),
+        availableStock: (med?.availableStock ?? 0) + it.piecesDeducted,
+        quantity: it.quantity,
+      };
+    });
+    set({
+      items: loaded,
+      discount: sale.discount,
+      customerId: sale.customerId ?? "",
+      customerName: sale.customerName ?? "",
+      customerPhone: sale.customerPhone ?? "",
+    });
+  },
 
   clearCart: () => set({ items: [], discount: 0, customerId: "", customerName: "", customerPhone: "" }),
 

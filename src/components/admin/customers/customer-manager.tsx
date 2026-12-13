@@ -9,6 +9,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import { CustomerEditModal } from "@/components/admin/customers/customer-edit-modal";
 import { CustomerFormModal } from "@/components/admin/customers/customer-form-modal";
+import { CustomerHistoryModal } from "@/components/admin/customers/customer-history-modal";
 import { CustomerTable } from "@/components/admin/customers/customer-table";
 import type { PaginatedResult } from "@/types/pagination";
 import type { CustomerDTO } from "@/types/sales";
@@ -22,6 +23,7 @@ export function CustomerManager({ initialData }: CustomerManagerProps) {
   const [search, setSearch] = React.useState("");
   const [modalOpen, setModalOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<CustomerDTO | null>(null);
+  const [viewing, setViewing] = React.useState<CustomerDTO | null>(null);
 
   const loadCustomers = React.useCallback(
     async (q: string, p: number) => {
@@ -78,6 +80,7 @@ export function CustomerManager({ initialData }: CustomerManagerProps) {
       />
       <CustomerTable
         customers={data.items}
+        onView={setViewing}
         onEdit={setEditing}
         onToggleBlock={handleToggleBlock}
         onDelete={handleDelete}
@@ -91,6 +94,7 @@ export function CustomerManager({ initialData }: CustomerManagerProps) {
       />
       <CustomerFormModal isOpen={modalOpen} onClose={() => setModalOpen(false)} onSaved={() => void loadCustomers(search, 1)} />
       <CustomerEditModal key={editing?.id ?? "none"} customer={editing} onClose={() => setEditing(null)} onSaved={() => void loadCustomers(search, data.page)} />
+      <CustomerHistoryModal key={viewing?.id ?? "none"} customer={viewing} onClose={() => setViewing(null)} />
     </div>
   );
 }

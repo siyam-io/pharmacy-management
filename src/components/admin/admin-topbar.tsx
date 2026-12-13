@@ -47,14 +47,14 @@ export function AdminTopbar({ user, onOpenMobile }: AdminTopbarProps) {
         </span>
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-4">
         <ThemeToggle />
-        <div className="hidden items-center gap-2 border-l border-border pl-3 sm:flex">
-          <div className="text-right">
+        <div className="hidden items-center gap-3.5 border-l border-border pl-4 sm:flex">
+          <div className="space-y-1 text-right">
             <p className="text-xs font-medium leading-none text-foreground">{user.name}</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">{user.email}</p>
+            <p className="text-[11px] leading-none text-muted-foreground">{user.email}</p>
           </div>
-          <Badge variant="default">{user.role}</Badge>
+          <Badge variant="default" className="px-2.5 py-0.5 tracking-wide">{user.role}</Badge>
         </div>
         <Button variant="outline" size="sm" onClick={handleLogout} isLoading={loggingOut}>
           <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />

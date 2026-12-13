@@ -64,19 +64,26 @@ export async function initSslcommerzSession(
     product_profile: payload.product_profile,
   });
 
-  const res = await fetch(`${getBaseUrl()}/gwprocess/v4/api.php`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString(),
-  });
+  try {
+    const res = await fetch(`${getBaseUrl()}/gwprocess/v4/api.php`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString(),
+    });
 
-  const raw = (await res.json()) as Record<string, unknown>;
-  const gatewayPageURL =
-    typeof raw.GatewayPageURL === "string" && raw.GatewayPageURL.length > 0
-      ? raw.GatewayPageURL
-      : null;
+    const raw = (await res.json()) as Record<string, unknown>;
+    const gatewayPageURL =
+      typeof raw.GatewayPageURL === "string" && raw.GatewayPageURL.length > 0
+        ? raw.GatewayPageURL
+        : null;
 
-  return { gatewayPageURL, raw };
+    return { gatewayPageURL, raw };
+  } catch (err) {
+    return {
+      gatewayPageURL: null,
+      raw: { error: err instanceof Error ? err.message : "SSLCommerz request failed" },
+    };
+  }
 }
 
 export async function validateSslcommerzPayment(
