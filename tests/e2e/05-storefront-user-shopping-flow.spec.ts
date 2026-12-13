@@ -159,4 +159,29 @@ test.describe("05 - Storefront Customer Shopping Flow & Stock Rollback", () => {
       await page.request.delete(`/api/admin/sales/${order.id}`);
     }
   });
+
+  test("shop backend filtering, price range, sorting, and mobile filter sheet", async ({ page }) => {
+    const sortedRes = await page.request.get("/api/store/medicines?minPrice=10&maxPrice=200&sort=price_asc&inStock=true");
+    expect(sortedRes.ok()).toBeTruthy();
+    const sortedData = (await sortedRes.json()) as { items: Array<{ sellingPrice: number; availableStock: number }> };
+    for (let i = 0; i < sortedData.items.length; i++) {
+      expect(sortedData.items[i].sellingPrice).toBeGreaterThanOrEqual(10);
+      expect(sortedData.items[i].sellingPrice).toBeLessThanOrEqual(200);
+      expect(sortedData.items[i].availableStock).toBeGreaterThan(0);
+      if (i > 0) {
+        expect(sortedData.items[i].sellingPrice).toBeGreaterThanOrEqual(sortedData.items[i - 1].sellingPrice);
+      }
+    }
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/shop");
+    await page.getByRole("button", { name: /Filters/i }).click();
+    await expect(page.getByText("Filter Medicines")).toBeVisible();
+    await page.getByPlaceholder("Min").fill("10");
+    await page.getByPlaceholder("Max").fill("200");
+    await page.getByRole("button", { name: "Apply Filters" }).click();
+    await expect(page).toHaveURL(/minPrice=10/);
+    await page.getByLabel("Sort medicines").selectOption("price_desc");
+    await expect(page).toHaveURL(/sort=price_desc/);
+  });
 });

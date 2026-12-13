@@ -4,21 +4,47 @@ import { mapMedicine, MEDICINE_INCLUDE } from "@/lib/mappers/medicine.mapper";
 import { getSystemSettings } from "@/services/settings.service";
 import type { MedicineDTO } from "@/types/inventory";
 
+export type ShopSortOption = "newest" | "price_asc" | "price_desc" | "name_asc";
+
 export interface PublicMedicineQuery {
   search?: string;
   categorySlug?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  unitType?: "PIECE" | "STRIP";
+  inStock?: boolean;
+  sort?: ShopSortOption;
   page?: number;
   limit?: number;
 }
+
+const SORT_ORDER_MAP: Record<ShopSortOption, Prisma.MedicineOrderByWithRelationInput> = {
+  newest: { createdAt: "desc" },
+  price_asc: { sellingPrice: "asc" },
+  price_desc: { sellingPrice: "desc" },
+  name_asc: { name: "asc" },
+};
 
 export async function getPublicMedicines(query: PublicMedicineQuery = {}) {
   const page = Math.max(1, query.page ?? 1);
   const limit = Math.min(48, Math.max(1, query.limit ?? 12));
   const search = query.search?.trim();
+  const hasMin = typeof query.minPrice === "number" && Number.isFinite(query.minPrice) && query.minPrice >= 0;
+  const hasMax = typeof query.maxPrice === "number" && Number.isFinite(query.maxPrice) && query.maxPrice >= 0;
 
   const where: Prisma.MedicineWhereInput = {
     isActive: true,
     ...(query.categorySlug && { category: { slug: query.categorySlug } }),
+    ...(query.unitType && { unitType: query.unitType }),
+    ...((hasMin || hasMax) && {
+      sellingPrice: {
+        ...(hasMin && { gte: query.minPrice }),
+        ...(hasMax && { lte: query.maxPrice }),
+      },
+    }),
+    ...(query.inStock && {
+      batches: { some: { quantity: { gt: 0 }, expiryDate: { gt: new Date() } } },
+    }),
     ...(search && {
       OR: [
         { name: { contains: search, mode: "insensitive" } },
@@ -28,12 +54,14 @@ export async function getPublicMedicines(query: PublicMedicineQuery = {}) {
     }),
   };
 
-  const [total, items] = await Promise.all([
+  const orderBy = SORT_ORDER_MAP[query.sort ?? "newest"] ?? SORT_ORDER_MAP.newest;
+
+  const [total, items] = await prisma.$transaction([
     prisma.medicine.count({ where }),
     prisma.medicine.findMany({
       where,
       include: MEDICINE_INCLUDE,
-      orderBy: { createdAt: "desc" },
+      orderBy,
       skip: (page - 1) * limit,
       take: limit,
     }),
