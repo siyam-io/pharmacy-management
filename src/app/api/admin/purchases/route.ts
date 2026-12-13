@@ -7,7 +7,7 @@ import { logActivity } from "@/services/audit.service";
 import { createPurchase, listPurchases } from "@/services/purchase.service";
 
 export async function GET(request: Request) {
-  const auth = await requireRole([Role.ADMIN, Role.PHARMACIST, Role.STAFF]);
+  const auth = await requireRole([Role.ADMIN, Role.PHARMACIST]);
   if (auth.error) return auth.error;
 
   const { searchParams } = new URL(request.url);
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireRole([Role.ADMIN, Role.PHARMACIST, Role.STAFF]);
+  const auth = await requireRole([Role.ADMIN, Role.PHARMACIST]);
   if (auth.error) return auth.error;
 
   try {

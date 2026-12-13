@@ -39,7 +39,7 @@ export default function LoginPage() {
 
       toast.success(`Welcome back, ${data.user.name}`);
       if (data.user.role === "CUSTOMER") {
-        router.push("/");
+        router.push("/dashboard");
       } else {
         router.push("/admin");
       }
@@ -90,7 +90,7 @@ export default function LoginPage() {
       </form>
 
       <div className="rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
-        <p className="mb-1.5 font-semibold text-foreground">Demo Credentials (Local):</p>
+        <p className="mb-1.5 font-semibold text-foreground">Demo Credentials:</p>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -105,6 +105,13 @@ export default function LoginPage() {
             className="rounded border border-border bg-card px-2 py-1 text-foreground hover:border-primary cursor-pointer"
           >
             Staff: staff@pharma.local / Staff@123
+          </button>
+          <button
+            type="button"
+            onClick={() => fillDemo("customer@pharma.local", "Customer@123")}
+            className="rounded border border-border bg-card px-2 py-1 text-foreground hover:border-primary cursor-pointer"
+          >
+            User: customer@pharma.local / Customer@123
           </button>
         </div>
       </div>

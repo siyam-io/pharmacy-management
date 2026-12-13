@@ -51,14 +51,14 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { label: "Add Medicine", href: "/admin/medicines/new", icon: PlusCircle },
       { label: "Categories", href: "/admin/categories", icon: FolderTree },
       { label: "Stock & Batches", href: "/admin/stock", icon: Boxes },
-      { label: "Purchases", href: "/admin/purchases", icon: ClipboardList },
+      { label: "Purchases", href: "/admin/purchases", icon: ClipboardList, roles: ["ADMIN", "PHARMACIST"] },
     ],
   },
   {
     title: "Finance & Reports",
     items: [
-      { label: "Expenses", href: "/admin/expenses", icon: Wallet },
-      { label: "Reports", href: "/admin/reports", icon: BarChart3 },
+      { label: "Expenses", href: "/admin/expenses", icon: Wallet, roles: ["ADMIN", "PHARMACIST"] },
+      { label: "Reports", href: "/admin/reports", icon: BarChart3, roles: ["ADMIN", "PHARMACIST"] },
     ],
   },
   {

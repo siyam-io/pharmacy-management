@@ -20,6 +20,7 @@ export async function GET(request: Request) {
     paymentMethod: (searchParams.get("paymentMethod") as PaymentMethod | null) ?? undefined,
     paymentStatus: (searchParams.get("paymentStatus") as PaymentStatus | null) ?? undefined,
     orderStatus: (searchParams.get("orderStatus") as OrderStatus | null) ?? undefined,
+    processedById: auth.user.role === Role.STAFF ? auth.user.id : undefined,
     page,
     limit,
   });

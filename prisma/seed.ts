@@ -12,9 +12,10 @@ function daysFromNow(days: number): Date {
 async function main() {
   console.log("Seeding pharmacy database...");
 
-  // 1. Seed Users (Admin & Staff)
+  // 1. Seed Users (Admin, Staff & Customer)
   const adminPasswordHash = await bcrypt.hash("Admin@123", 12);
   const staffPasswordHash = await bcrypt.hash("Staff@123", 12);
+  const customerPasswordHash = await bcrypt.hash("Customer@123", 12);
 
   await prisma.user.upsert({
     where: { email: "admin@pharma.local" },
@@ -48,6 +49,24 @@ async function main() {
       passwordHash: staffPasswordHash,
       address: "Sector 7, Uttara, Dhaka",
       role: Role.STAFF,
+      isActive: true,
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { email: "customer@pharma.local" },
+    update: {
+      name: "Nusrat Jahan",
+      role: Role.CUSTOMER,
+      isActive: true,
+    },
+    create: {
+      name: "Nusrat Jahan",
+      email: "customer@pharma.local",
+      phone: "+8801711000003",
+      passwordHash: customerPasswordHash,
+      address: "Road 8, Banani, Dhaka",
+      role: Role.CUSTOMER,
       isActive: true,
     },
   });

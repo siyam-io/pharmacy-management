@@ -10,7 +10,7 @@ interface RouteContext {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const auth = await requireRole([Role.ADMIN, Role.PHARMACIST, Role.STAFF]);
+  const auth = await requireRole([Role.ADMIN, Role.PHARMACIST]);
   if (auth.error) return auth.error;
 
   try {

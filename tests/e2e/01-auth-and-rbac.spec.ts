@@ -79,4 +79,28 @@ test.describe("01 - Auth, Profile & RBAC", () => {
     }
     void request;
   });
+
+  test("staff sees personal performance dashboard & cannot access sensitive routes; customer sees /dashboard", async ({ page }) => {
+    await loginAs(page, "staff@pharma.local", "Staff@123");
+    await page.waitForURL("**/admin");
+    await expect(page.getByText(/Staff Performance/i)).toBeVisible();
+    await expect(page.getByText(/Today's Sales/i)).toBeVisible();
+
+    // Sensitive admin APIs blocked for STAFF
+    expect((await page.request.get("/api/admin/dashboard")).status()).toBe(403);
+    expect((await page.request.get("/api/admin/reports")).status()).toBe(403);
+    expect((await page.request.get("/api/admin/expenses")).status()).toBe(403);
+    expect((await page.request.get("/api/admin/purchases")).status()).toBe(403);
+
+    // Sensitive pages redirect back to /admin
+    await page.goto("/admin/reports");
+    await expect(page).toHaveURL(/\/admin$/);
+
+    // Customer login redirects to /dashboard
+    await page.request.post("/api/auth/logout");
+    await loginAs(page, "customer@pharma.local", "Customer@123");
+    await page.waitForURL("**/dashboard");
+    await expect(page.getByText(/Total Orders/i)).toBeVisible();
+    await expect(page.getByText(/Total Spent/i)).toBeVisible();
+  });
 });

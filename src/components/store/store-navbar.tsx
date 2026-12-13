@@ -68,6 +68,9 @@ export function StoreNavbar({ pharmacyName, logoUrl, isStaff, isAuthenticated }:
             <span className="hidden sm:inline">Cart</span>
             <span className="tabular-nums text-xs text-muted-foreground">({count})</span>
           </Button>
+          {isAuthenticated && !isStaff && (
+            <Link href="/dashboard"><Button variant="outline" size="sm">Dashboard</Button></Link>
+          )}
           {isAuthenticated && (
             <Link href="/profile"><Button variant="outline" size="sm">Profile</Button></Link>
           )}

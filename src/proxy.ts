@@ -21,13 +21,24 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (pathname === "/login" && payload && ADMIN_ALLOWED_ROLES.has(payload.role)) {
-    return NextResponse.redirect(new URL("/admin", request.url));
+  if (pathname.startsWith("/dashboard")) {
+    if (!payload) {
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("next", pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+  }
+
+  if (pathname === "/login" && payload) {
+    if (ADMIN_ALLOWED_ROLES.has(payload.role)) {
+      return NextResponse.redirect(new URL("/admin", request.url));
+    }
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/login"],
+  matcher: ["/admin/:path*", "/dashboard/:path*", "/login"],
 };

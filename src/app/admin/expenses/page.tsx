@@ -1,4 +1,5 @@
 import * as React from "react";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { listExpenses } from "@/services/expense.service";
@@ -6,10 +7,11 @@ import { ExpenseManager } from "@/components/admin/expenses/expense-manager";
 
 async function ExpensesContent() {
   await connection();
-  const [user, initialData] = await Promise.all([
-    getCurrentUser(),
-    listExpenses({ page: 1, limit: 15 }),
-  ]);
+  const user = await getCurrentUser();
+  if (!user || user.role === "STAFF") {
+    redirect("/admin");
+  }
+  const initialData = await listExpenses({ page: 1, limit: 15 });
 
   return (
     <ExpenseManager

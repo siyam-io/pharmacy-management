@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { getDashboardSummary } from "@/services/dashboard.service";
 
 export async function GET() {
-  const auth = await requireRole([Role.ADMIN, Role.PHARMACIST, Role.STAFF]);
+  const auth = await requireRole([Role.ADMIN, Role.PHARMACIST]);
   if (auth.error) return auth.error;
 
   const summary = await getDashboardSummary();

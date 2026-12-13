@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { getReportSummary } from "@/services/report.service";
 
 export async function GET(request: Request) {
-  const auth = await requireRole([Role.ADMIN, Role.PHARMACIST, Role.STAFF]);
+  const auth = await requireRole([Role.ADMIN, Role.PHARMACIST]);
   if (auth.error) return auth.error;
 
   const { searchParams } = new URL(request.url);

@@ -41,6 +41,7 @@ export async function listSales(query: {
   paymentMethod?: PaymentMethod;
   paymentStatus?: PaymentStatus;
   orderStatus?: OrderStatus;
+  processedById?: string;
   page?: number;
   limit?: number;
 } = {}): Promise<PaginatedResult<SaleDTO>> {
@@ -53,6 +54,7 @@ export async function listSales(query: {
     ...(query.paymentMethod && { paymentMethod: query.paymentMethod }),
     ...(query.paymentStatus && { paymentStatus: query.paymentStatus }),
     ...(query.orderStatus && { orderStatus: query.orderStatus }),
+    ...(query.processedById && { processedById: query.processedById }),
     ...(search && {
       OR: [
         { invoiceNo: { contains: search, mode: "insensitive" } },
