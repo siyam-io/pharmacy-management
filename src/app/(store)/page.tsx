@@ -24,7 +24,7 @@ async function HomeContent() {
   const featured = medData.items.filter((m) => m.availableStock > 0).slice(0, 8);
 
   return (
-    <div className="space-y-16 pb-16">
+    <div className="space-y-10 pb-12 sm:space-y-16 sm:pb-16">
       <HeroSection pharmacyName={settings.pharmacyName} tagline={settings.tagline} />
       <TrustBar />
       <CategoryShowcase categories={categories} />

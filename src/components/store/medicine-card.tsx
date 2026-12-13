@@ -48,36 +48,36 @@ export function MedicineCard({ medicine }: MedicineCardProps) {
           </div>
         )}
       </Link>
-      <CardContent className="flex flex-1 flex-col justify-between gap-3 pt-4">
+      <CardContent className="flex flex-1 flex-col justify-between gap-2.5 p-3 sm:gap-3 sm:p-5 sm:pt-4">
         <div className="space-y-1">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{medicine.categoryName}</span>
-            <Badge variant={medicine.availableStock <= 0 ? "danger" : "success"}>
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <span className="truncate text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">{medicine.categoryName}</span>
+            <Badge variant={medicine.availableStock <= 0 ? "danger" : "success"} className="text-[10px] sm:text-xs">
               {medicine.availableStock <= 0 ? "Out of Stock" : `${medicine.availableStock} pcs`}
             </Badge>
           </div>
-          <Link href={`/shop/${medicine.slug}`} className="block font-medium tracking-tight text-foreground hover:text-primary">
+          <Link href={`/shop/${medicine.slug}`} className="block truncate text-sm font-medium tracking-tight text-foreground hover:text-primary sm:text-base">
             {medicine.name}
           </Link>
-          <p className="text-xs text-muted-foreground">{medicine.genericName}</p>
+          <p className="truncate text-[11px] text-muted-foreground sm:text-xs">{medicine.genericName}</p>
         </div>
 
-        <div className="space-y-2.5 border-t border-border pt-3">
+        <div className="space-y-2 border-t border-border pt-2.5 sm:space-y-2.5 sm:pt-3">
           {canSplit && (
-            <div className="grid grid-cols-2 gap-1 rounded-md border border-border p-0.5 text-[11px]">
+            <div className="grid grid-cols-2 gap-1 rounded-md border border-border p-0.5 text-[10px] sm:text-[11px]">
               <button type="button" onClick={() => setUnitMode("PIECE")} className={`rounded py-1 font-medium cursor-pointer ${unitMode === "PIECE" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
                 Piece
               </button>
-              <button type="button" onClick={() => setUnitMode("STRIP")} className={`rounded py-1 font-medium cursor-pointer ${unitMode === "STRIP" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
-                Strip ({medicine.piecesPerStrip} pcs)
+              <button type="button" onClick={() => setUnitMode("STRIP")} className={`truncate rounded px-1 py-1 font-medium cursor-pointer ${unitMode === "STRIP" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+                Strip ({medicine.piecesPerStrip})
               </button>
             </div>
           )}
-          <div className="flex items-baseline justify-between tabular-nums">
-            <span className="text-base font-semibold text-foreground">{formatCurrency(displayPrice)}</span>
-            <span className="text-xs text-muted-foreground">per {unitMode.toLowerCase()}</span>
+          <div className="flex items-baseline justify-between gap-1 tabular-nums">
+            <span className="text-sm font-semibold text-foreground sm:text-base">{formatCurrency(displayPrice)}</span>
+            <span className="text-[10px] text-muted-foreground sm:text-xs">/ {unitMode.toLowerCase()}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <input
               type="number"
               min={1}
@@ -86,9 +86,9 @@ export function MedicineCard({ medicine }: MedicineCardProps) {
               value={qty}
               onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))}
               aria-label="Quantity"
-              className="h-8 w-14 rounded-md border border-input bg-card px-2 text-center text-xs tabular-nums"
+              className="h-8 w-11 shrink-0 rounded-md border border-input bg-card px-1.5 text-center text-xs tabular-nums sm:w-14 sm:px-2"
             />
-            <Button className="flex-1" size="sm" disabled={outOfStock} onClick={handleAdd}>
+            <Button className="flex-1 px-2 text-xs sm:px-3 sm:text-sm" size="sm" disabled={outOfStock} onClick={handleAdd}>
               Add to Cart
             </Button>
           </div>

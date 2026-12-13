@@ -25,7 +25,7 @@ const TRUST_ITEMS = [
 
 export function TrustBar() {
   return (
-    <section className="mx-auto max-w-7xl px-4 sm:px-6">
+    <section className="mx-auto hidden max-w-7xl px-4 sm:px-6 md:block">
       <div className="grid divide-y divide-border rounded-lg border border-border bg-card sm:grid-cols-2 sm:divide-y-0 sm:divide-x lg:grid-cols-4">
         {TRUST_ITEMS.map((item) => (
           <div key={item.index} className="space-y-1 p-5">

@@ -85,7 +85,7 @@ export function ShopCatalog({
           description="Try a different search term or category filter."
         />
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {items.map((med) => (
             <MedicineCard key={med.id} medicine={med} />
           ))}
