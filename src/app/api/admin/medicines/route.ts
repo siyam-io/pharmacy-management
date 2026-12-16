@@ -1,3 +1,4 @@
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { Role, type UnitType } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
@@ -48,6 +49,9 @@ export async function POST(request: Request) {
     }
 
     const medicine = await createMedicine(parsed.data);
+    revalidateTag("medicines", { expire: 0 });
+    revalidatePath("/");
+    revalidatePath("/shop");
     await logActivity({
       actor: auth.user,
       action: "MEDICINE_CREATE",

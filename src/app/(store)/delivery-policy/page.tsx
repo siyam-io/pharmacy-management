@@ -1,9 +1,16 @@
 import * as React from "react";
 import { connection } from "next/server";
+import { buildMetadata } from "@/lib/seo";
 import { PolicySections } from "@/components/store/policy-sections";
 import { StaticPageLayout } from "@/components/store/static-page-layout";
 import { buildDeliveryPolicySections } from "@/data/storefront/policies";
 import { getPublicSettings } from "@/services/storefront.service";
+
+export const metadata = buildMetadata({
+  title: "Delivery Policy",
+  description: "Same-day Dhaka Metro and nationwide courier delivery timelines and COD charges.",
+  path: "/delivery-policy",
+});
 
 async function DeliveryPolicyContent() {
   await connection();

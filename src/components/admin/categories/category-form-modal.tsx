@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ImageDropzone } from "@/components/ui/image-dropzone";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,12 +32,15 @@ export function CategoryFormModal({
 }: CategoryFormModalProps) {
   const {
     register,
+    control,
+    setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<CategoryInput>({
     resolver: zodResolver(categorySchema),
     defaultValues: getDefaults(editingCategory),
   });
+  const imageUrl = useWatch({ control, name: "imageUrl" }) ?? "";
 
   const onSubmit = async (values: CategoryInput) => {
     const url = editingCategory
@@ -73,11 +77,12 @@ export function CategoryFormModal({
           error={errors.description?.message}
           {...register("description")}
         />
-        <Input
-          label="Image URL (Optional)"
-          placeholder="https://..."
+        <ImageDropzone
+          label="Category Image (Optional)"
+          value={imageUrl}
+          onChange={(url) => setValue("imageUrl", url)}
+          folder="categories"
           error={errors.imageUrl?.message}
-          {...register("imageUrl")}
         />
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={onClose}>

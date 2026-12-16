@@ -1,12 +1,30 @@
 import * as React from "react";
+import type { Metadata } from "next";
 import { connection } from "next/server";
+import { buildMetadata } from "@/lib/seo";
+import { buildBreadcrumbSchema, buildMedicineListSchema } from "@/lib/structured-data";
 import {
   getPublicCategories,
   getPublicMedicines,
+  getPublicSettings,
   type ShopSortOption,
 } from "@/services/storefront.service";
+import { JsonLd } from "@/components/shared/JsonLd";
 import { PageHeader } from "@/components/ui/page-header";
 import { ShopCatalog } from "@/components/store/shop-catalog";
+
+export async function generateMetadata({ searchParams }: ShopPageProps): Promise<Metadata> {
+  const [params, settings] = await Promise.all([searchParams, getPublicSettings()]);
+  const title = params.category
+    ? `${params.category.replace(/-/g, " ")} Medicines`
+    : "Medicine Catalog";
+  return buildMetadata({
+    title,
+    description: `Browse genuine medicines, filter by price or category, and order with FEFO batch verification at ${settings.pharmacyName}.`,
+    path: params.category ? `/shop?category=${params.category}` : "/shop",
+    siteName: settings.pharmacyName,
+  });
+}
 
 interface ShopPageProps {
   searchParams: Promise<{
@@ -51,13 +69,24 @@ async function ShopContent({ searchParams }: ShopPageProps) {
   ]);
 
   return (
-    <ShopCatalog
-      initialItems={medData.items}
-      initialTotal={medData.total}
-      initialTotalPages={medData.totalPages}
-      initialFilters={{ search, category, minPrice, maxPrice, unitType, inStock, sort, page }}
-      categories={categories}
-    />
+    <>
+      <JsonLd
+        data={[
+          buildBreadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Shop", path: "/shop" },
+          ]),
+          buildMedicineListSchema(medData.items, "Medicine Catalog"),
+        ]}
+      />
+      <ShopCatalog
+        initialItems={medData.items}
+        initialTotal={medData.total}
+        initialTotalPages={medData.totalPages}
+        initialFilters={{ search, category, minPrice, maxPrice, unitType, inStock, sort, page }}
+        categories={categories}
+      />
+    </>
   );
 }
 

@@ -1,3 +1,4 @@
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { Role } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
@@ -41,6 +42,10 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
 
     const medicine = await updateMedicine(id, parsed.data);
+    revalidateTag("medicines", { expire: 0 });
+    revalidatePath("/");
+    revalidatePath("/shop");
+    revalidatePath(`/shop/${medicine.slug}`);
     return NextResponse.json({ medicine });
   } catch (error) {
     if (error instanceof ServiceError) {
@@ -57,6 +62,9 @@ export async function DELETE(_request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
     await deleteMedicine(id);
+    revalidateTag("medicines", { expire: 0 });
+    revalidatePath("/");
+    revalidatePath("/shop");
     return NextResponse.json({ message: "Medicine deleted or deactivated" });
   } catch (error) {
     if (error instanceof ServiceError) {

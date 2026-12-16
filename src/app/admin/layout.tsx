@@ -1,8 +1,13 @@
 import * as React from "react";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getSystemSettings } from "@/services/settings.service";
 import { AdminShell } from "@/components/admin/admin-shell";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 async function AdminAuthGate({ children }: { children: React.ReactNode }) {
   const [user, settings] = await Promise.all([

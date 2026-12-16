@@ -1,9 +1,17 @@
 import * as React from "react";
 import { connection } from "next/server";
+import { buildMetadata } from "@/lib/seo";
 import { getCurrentUser } from "@/lib/auth";
 import { getPublicSettings } from "@/services/storefront.service";
 import { PageHeader } from "@/components/ui/page-header";
 import { CheckoutForm } from "@/components/store/checkout-form";
+
+export const metadata = buildMetadata({
+  title: "Checkout",
+  description: "Complete your pharmacy order with Cash on Delivery or SSLCommerz.",
+  path: "/checkout",
+  noIndex: true,
+});
 
 async function CheckoutContent() {
   await connection();

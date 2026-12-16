@@ -40,7 +40,15 @@ export function MedicineCard({ medicine }: MedicineCardProps) {
     <Card className="flex flex-col overflow-hidden transition-colors hover:border-foreground/25">
       <Link href={`/shop/${medicine.slug}`} className="block border-b border-border bg-muted/40">
         {medicine.imageUrl ? (
-          <Image src={medicine.imageUrl} alt={medicine.name} width={320} height={240} unoptimized className="aspect-[4/3] w-full object-cover" />
+          <Image
+            src={medicine.imageUrl}
+            alt={`${medicine.name} (${medicine.genericName})`}
+            width={320}
+            height={240}
+            loading="lazy"
+            sizes="(max-width: 768px) 50vw, 25vw"
+            className="aspect-[4/3] w-full object-cover"
+          />
         ) : (
           <div className="flex aspect-[4/3] w-full flex-col items-center justify-center px-4 text-center">
             <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">{medicine.sku}</span>

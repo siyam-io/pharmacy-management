@@ -1,3 +1,4 @@
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { Role } from "@prisma/client";
 import { requireRole } from "@/lib/auth";
@@ -29,6 +30,9 @@ export async function POST(request: Request) {
     }
 
     const category = await createCategory(parsed.data);
+    revalidateTag("categories", { expire: 0 });
+    revalidatePath("/");
+    revalidatePath("/shop");
     await logActivity({
       actor: auth.user,
       action: "CATEGORY_CREATE",

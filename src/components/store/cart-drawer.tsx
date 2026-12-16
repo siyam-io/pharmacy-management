@@ -10,6 +10,16 @@ import { useShopCartStore } from "@/store/shop-cart.store";
 
 export function CartDrawer() {
   const { items, isOpen, setOpen, setUnitMode, updateQuantity, removeItem } = useShopCartStore();
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, setOpen]);
+
   if (!isOpen) return null;
 
   const subtotal = Number(
@@ -17,7 +27,7 @@ export function CartDrawer() {
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Shopping cart">
       <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onClick={() => setOpen(false)} aria-hidden="true" />
       <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-border bg-card">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">

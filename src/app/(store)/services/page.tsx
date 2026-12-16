@@ -1,11 +1,18 @@
 import * as React from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
+import { buildMetadata } from "@/lib/seo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StaticPageLayout } from "@/components/store/static-page-layout";
 import { PHARMACY_SERVICES } from "@/data/storefront/services";
+
+export const metadata = buildMetadata({
+  title: "Clinical & Pharmacy Services",
+  description: "Explore prescription verification, FEFO batch fulfillment, chronic care refills, and express medicine delivery.",
+  path: "/services",
+});
 
 export default function ServicesPage() {
   return (

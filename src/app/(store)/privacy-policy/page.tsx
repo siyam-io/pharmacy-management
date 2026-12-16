@@ -1,9 +1,16 @@
 import * as React from "react";
 import { connection } from "next/server";
+import { buildMetadata } from "@/lib/seo";
 import { PolicySections } from "@/components/store/policy-sections";
 import { StaticPageLayout } from "@/components/store/static-page-layout";
 import { buildPrivacyPolicySections } from "@/data/storefront/policies";
 import { getPublicSettings } from "@/services/storefront.service";
+
+export const metadata = buildMetadata({
+  title: "Privacy Policy",
+  description: "How we protect your personal, prescription, and order information.",
+  path: "/privacy-policy",
+});
 
 async function PrivacyPolicyContent() {
   await connection();

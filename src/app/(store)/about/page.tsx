@@ -1,8 +1,15 @@
 import * as React from "react";
 import { connection } from "next/server";
+import { buildMetadata } from "@/lib/seo";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StaticPageLayout } from "@/components/store/static-page-layout";
 import { getPublicSettings } from "@/services/storefront.service";
+
+export const metadata = buildMetadata({
+  title: "About Us",
+  description: "Learn about our licensed pharmacy operations, FEFO batch control, and clinical fulfillment standards.",
+  path: "/about",
+});
 
 async function AboutContent() {
   await connection();

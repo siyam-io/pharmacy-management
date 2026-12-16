@@ -44,7 +44,12 @@ export async function POST(request: Request) {
         ? (formData.get("folder") as string)
         : "medicines");
     const isBranding = rawFolder === "branding";
-    const folder = isBranding ? "pharmacy/branding" : "pharmacy/medicines";
+    const folder =
+      rawFolder === "branding"
+        ? "pharmacy/branding"
+        : rawFolder === "categories"
+          ? "pharmacy/categories"
+          : "pharmacy/medicines";
     const allowedMimes = isBranding ? BRANDING_MIME_TYPES : MEDICINE_MIME_TYPES;
 
     if (!(file instanceof File)) {

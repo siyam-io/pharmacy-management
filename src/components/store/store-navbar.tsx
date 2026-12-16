@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboard, LogOut, Menu, ShoppingBag, User, X } from "lucide-react";
 import { toast } from "sonner";
 import { BrandIcon } from "@/components/ui/brand-icon";
@@ -29,6 +29,7 @@ const NAV_LINKS = [
 
 export function StoreNavbar({ pharmacyName, logoUrl, isStaff, isAuthenticated }: StoreNavbarProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { items, setOpen } = useShopCartStore();
   const [mobileMenu, setMobileMenu] = React.useState(false);
   const mounted = React.useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -50,6 +51,8 @@ export function StoreNavbar({ pharmacyName, logoUrl, isStaff, isAuthenticated }:
             type="button"
             onClick={() => setMobileMenu((v) => !v)}
             aria-label="Toggle menu"
+            aria-expanded={mobileMenu}
+            aria-controls="mobile-store-nav"
             className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden cursor-pointer"
           >
             {mobileMenu ? <X className="h-5 w-5" strokeWidth={1.5} /> : <Menu className="h-5 w-5" strokeWidth={1.5} />}
@@ -64,9 +67,14 @@ export function StoreNavbar({ pharmacyName, logoUrl, isStaff, isAuthenticated }:
           </Link>
         </div>
 
-        <nav className="hidden items-center gap-6 text-sm text-muted-foreground lg:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-6 text-sm text-muted-foreground lg:flex">
           {NAV_LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className="hover:text-foreground transition-colors">
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={pathname === link.href ? "page" : undefined}
+              className="hover:text-foreground transition-colors aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+            >
               {link.label}
             </Link>
           ))}
@@ -102,7 +110,7 @@ export function StoreNavbar({ pharmacyName, logoUrl, isStaff, isAuthenticated }:
       </div>
 
       {mobileMenu && (
-        <nav className="border-t border-border bg-card px-4 py-3 lg:hidden">
+        <nav id="mobile-store-nav" aria-label="Mobile navigation" className="border-t border-border bg-card px-4 py-3 lg:hidden">
           <div className="flex flex-col space-y-1 text-sm">
             {NAV_LINKS.map((link) => (
               <Link key={link.href} href={link.href} onClick={() => setMobileMenu(false)} className="rounded-md px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground">
